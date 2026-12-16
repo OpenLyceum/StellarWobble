@@ -8,7 +8,6 @@
   },
   "units": {
     "valueUnitsPattern": "{{value}} {{units}}",
-    "nm": "nm",
     "metersPerSecond": "m/s",
     "kilometersPerSecond": "km/s",
     "days": "jours",
