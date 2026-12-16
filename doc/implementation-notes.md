@@ -8,10 +8,12 @@ This note covers architecture and decisions; the physics is in [model.md](model.
 src/
   StellarWobble{Colors,Constants,Namespace}.ts   colours (with default + projector), constants (SI), namespace
   common/
+    TimeModel.ts                template-owned composable clock
     model/orbitPhysics.ts       pure two-body + line-of-sight functions (no SceneryStack beyond Vector3)
     model/stellarSpectrum.ts    absorption lines, Doppler shift, spectrum intensity, magnification factor
-    model/starAppearance.ts     temperature / radius / blackbody colour from mass (drawing only)
+    model/starAppearance.ts     temperature / relative radius from mass (drawing only)
     model/OrbitalSystem.ts      shared model of Wobble + Viewing Angle (Properties, clock in orbits, RV trace)
+    view/blackbodyColor.ts      approximate blackbody RGB colour from effective temperature
     view/SpectrumStripNode.ts   canvas strip painted per pixel column from an intensity function
     view/FullSpectrumNode.ts    380–700 nm lab + star strips, line labels, zoom boxes
     view/SpectralLineZoomNode.ts  ±1 nm window: strips, profile, rest marker, shift arrow, Δλ, magnification
@@ -24,7 +26,7 @@ src/
   viewing-angle/  ViewingAngleModel (+ minimum mass), Orbit3DViewNode, SkyViewNode, PhaseRVChartNode
   observatory/    ObservatoryModel, ObservatoryTarget (enumeration), PlanetSignal, periodogram (Lomb–Scargle),
                   ObservatoryChartNode, PeriodogramNode (drawn in place of the chart)
-  preferences/    one preference: Show equations (?showEquations), a module-level singleton
+  preferences/    StellarWobblePreferencesModel (?showEquations), constructed in src/main.ts and passed explicitly
 ```
 
 ## Decisions
@@ -53,10 +55,19 @@ src/
 - **The periodogram is cached and drawn per pixel column.** `ObservatoryModel.periodogram()` computes
   it on first use after the data change (rotation recurrence, no trig in the inner loop), and
   `PeriodogramNode` draws the highest power in each pixel column so no narrow peak disappears.
-- `main.ts` passes one preferences model to the Preferences dialog and each screen. The views pass
-  its Show equations property to `createEquationNode`.
+- **Explicit preferences wiring.** `src/main.ts` creates one `StellarWobblePreferencesModel` instance
+  and passes it explicitly to `StellarWobblePreferencesNode` and each screen (`DopplerScreen`,
+  `WobbleScreen`, `ViewingAngleScreen`, `ObservatoryScreen`). Screen views pass its
+  `showEquationsProperty` to `createEquationNode`.
+- **Component-owned options and disposal.** `SpectrumStripNode` owns its `canvasBounds`
+  (`StrictOmit<CanvasNodeOptions, "canvasBounds">`) and disposes its `Multilink` in `dispose()`;
+  `StarNode` owns its glow/disc `children` (`StrictOmit<NodeOptions, "children">`) and unlinks
+  `starMassProperty` in `dispose()`. `FullSpectrumNode` and `SpectralLineZoomNode` similarly clean up
+  their listeners and child strips on `dispose()`.
 
 ## Testing
+
+Vitest unit suite (`npm test`, requires Node ≥ 26 — see `.nvmrc`):
 
 - `tests/orbitPhysics.test.ts` and `tests/stellarSpectrum.test.ts` check the physics against known
   systems.
@@ -65,7 +76,19 @@ src/
 - `tests/timeWindow.test.ts` checks the Observatory chart's zoom and scroll limits.
 - `tests/ObservatoryModel.test.ts` checks the real targets' minimum masses against the archive, the noise statistics (with and without stellar jitter), the period step, the periodogram peak and resets.
 - `tests/periodogram.test.ts` checks the Lomb–Scargle power (noiseless peak = 1, the recurrence against a direct evaluation, peak refinement, a weak signal in noise).
-- `tests/memory-leak.test.ts` covers the shared model and the spectrum and star nodes.
+- `tests/TimeModel.test.ts` covers the template-owned `TimeModel`.
+- `tests/memory-leak.test.ts` covers `TimeModel`, `OrbitalSystem`, `StarNode`, `SpectrumStripNode`,
+  `SpectralLineZoomNode`, and `FullSpectrumNode`.
 
-Fuzz with `npm run test:fuzz`. In the dev console the screen models are
-`phet.joist.sim.screens[i].model`, at index 0 when the URL has `?screens=n`.
+Additional verification harnesses:
+
+- Architecture & dead-code checks: `npm run check:architecture` (dependency-cruiser),
+  `npm run test:architecture` (`tests/architecture.node-test.ts`, `tests/biome-plugins.node-test.ts`),
+  `npm run check:unused` (knip).
+- Leak soaks (run by hand, not in CI): `npm run test:soak` runs `npm run test:soak:headless`
+  (`tests/soak/headless.soak.ts` + `tests/helpers/headlessSoak.ts`) and `npm run test:soak:browser`
+  (`tests/soak/browser.spec.ts`).
+- Fuzz with `npm run test:fuzz` (`test:fuzz:quick`, `test:fuzz:long` via `tests/fuzz/fuzz.spec.ts`).
+
+In the dev console the screen models are `phet.joist.sim.screens[i].model`, at index 0 when the URL
+has `?screens=n`.
