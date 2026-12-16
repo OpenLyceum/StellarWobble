@@ -19,6 +19,7 @@ import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import { dopplerShift, H_ALPHA, H_BETA } from "../../common/model/stellarSpectrum.js";
 import {
   FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
@@ -338,6 +339,27 @@ export class DopplerScreenView extends ScreenView {
         ],
       }),
     );
+
+    const shiftUtterance = new Utterance();
+    const announceShift = (description: string): void => {
+      shiftUtterance.alert = description;
+      this.addAccessibleContextResponse(shiftUtterance);
+    };
+    shiftDescriptionProperty.lazyLink(announceShift);
+
+    const speedModeUtterance = new Utterance();
+    const announceSpeedMode = (planetSpeeds: boolean): void => {
+      speedModeUtterance.alert = planetSpeeds
+        ? a11y.responses.planetSpeedsOnStringProperty.value
+        : a11y.responses.planetSpeedsOffStringProperty.value;
+      this.addAccessibleContextResponse(speedModeUtterance);
+    };
+    model.planetSpeedsProperty.lazyLink(announceSpeedMode);
+
+    this.disposeEmitter.addListener(() => {
+      shiftDescriptionProperty.unlink(announceShift);
+      model.planetSpeedsProperty.unlink(announceSpeedMode);
+    });
   }
 
   /** Resets view-side state (wave picture and its checkboxes). */

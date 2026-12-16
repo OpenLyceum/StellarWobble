@@ -170,6 +170,10 @@
         "radialVelocity": "Velocidad radial",
         "sidewaysVelocity": "Velocidad transversal",
         "explanation": "Explicación"
+      },
+      "responses": {
+        "planetSpeedsOn": "Cambio a velocidades de un planeta en metros por segundo.",
+        "planetSpeedsOff": "Cambio a velocidades rápidas de estrella en kilómetros por segundo."
       }
     },
     "wobble": {
@@ -184,6 +188,10 @@
         "distance": "Distancia estrella–planeta",
         "starMass": "Masa de la estrella",
         "explanation": "Explicación"
+      },
+      "responses": {
+        "telescopeViewOn": "Vista del telescopio activada: planeta oculto; solo quedan la luz y el bamboleo de la estrella.",
+        "telescopeViewOff": "Vista del telescopio desactivada: el planeta y la órbita son visibles."
       }
     },
     "viewingAngle": {
@@ -198,6 +206,10 @@
         "earthAzimuth": "Dirección de la Tierra",
         "rotateView": "Vista 3D de la órbita. Usa las flechas para girarla.",
         "explanation": "Explicación"
+      },
+      "responses": {
+        "inclinationChangedPattern": "Órbita inclinada {{inclination}} grados. Amplitud medida {{measured}} metros por segundo.",
+        "viewReset": "Vista 3D de la órbita restablecida."
       }
     },
     "observatory": {
@@ -221,6 +233,11 @@
         "showAll": "Mostrar todos los días",
         "explanation": "Explicación",
         "usePeak": "Usar el pico más alto del periodograma como período del modelo"
+      },
+      "responses": {
+        "observedPattern": "{{count}} mediciones de velocidad radial recopiladas.",
+        "dataCleared": "Mediciones borradas.",
+        "answerRevealedPattern": "Respuesta revelada: período {{period}} días, amplitud {{amplitude}} metros por segundo."
       }
     }
   },

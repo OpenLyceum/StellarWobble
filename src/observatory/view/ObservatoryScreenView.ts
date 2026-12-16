@@ -16,6 +16,7 @@ import { OBSERVATORY_SCREEN_VIEW_SETTINGS } from "../../StellarWobbleConstants.j
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { Range } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
@@ -27,7 +28,7 @@ import {
   STELLAR_WOBBLE_COMBO_BOX_OPTIONS,
 } from "../../common/StellarWobbleButtonOptions.js";
 import { StellarWobblePanel } from "../../common/StellarWobblePanel.js";
-import { formatSignificant } from "../../common/view/chartUtils.js";
+import { formatSignificant, toPlainText } from "../../common/view/chartUtils.js";
 import {
   createCheckbox,
   createEquationNode,
@@ -176,9 +177,26 @@ export class ObservatoryScreenView extends ScreenView {
       model.jitterProperty,
       new PatternStringProperty(strings.jitterPatternStringProperty, { value: STELLAR_JITTER_MS }),
     );
-    const observeOneButton = pushButton(strings.observeOneStringProperty, () => model.observe(1));
-    const observeTenButton = pushButton(strings.observeTenStringProperty, () => model.observe(10));
-    const clearButton = pushButton(strings.clearDataStringProperty, () => model.clearData());
+    const observeOneButton = pushButton(strings.observeOneStringProperty, () => {
+      model.observe(1);
+      observeOneButton.addAccessibleContextResponse(
+        StringUtils.fillIn(a11y.responses.observedPatternStringProperty.value, {
+          count: String(model.measurementCountProperty.value),
+        }),
+      );
+    });
+    const observeTenButton = pushButton(strings.observeTenStringProperty, () => {
+      model.observe(10);
+      observeTenButton.addAccessibleContextResponse(
+        StringUtils.fillIn(a11y.responses.observedPatternStringProperty.value, {
+          count: String(model.measurementCountProperty.value),
+        }),
+      );
+    });
+    const clearButton = pushButton(strings.clearDataStringProperty, () => {
+      model.clearData();
+      clearButton.addAccessibleContextResponse(a11y.responses.dataClearedStringProperty);
+    });
     const measurementsText = new Text(
       new PatternStringProperty(strings.measurementsPatternStringProperty, {
         count: model.measurementCountProperty,
@@ -307,6 +325,17 @@ export class ObservatoryScreenView extends ScreenView {
     );
     const revealButton = pushButton(strings.revealStringProperty, () => {
       model.revealProperty.value = true;
+      const signal = model.signalProperty.value;
+      revealButton.addAccessibleContextResponse(
+        StringUtils.fillIn(a11y.responses.answerRevealedPatternStringProperty.value, {
+          period: toPlainText(
+            formatSignificant(signal.period, OBSERVATORY_SCREEN_VIEW_SETTINGS.PERIOD_FORMAT_SIGNIFICANT_DIGITS),
+          ),
+          amplitude: toPlainText(
+            formatSignificant(signal.amplitude, OBSERVATORY_SCREEN_VIEW_SETTINGS.AMPLITUDE_FORMAT_SIGNIFICANT_DIGITS),
+          ),
+        }),
+      );
     });
     const answerStringProperty = DerivedProperty.deriveAny(
       [

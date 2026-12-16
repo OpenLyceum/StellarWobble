@@ -170,6 +170,10 @@
         "radialVelocity": "Vitesse radiale",
         "sidewaysVelocity": "Vitesse transversale",
         "explanation": "Explication"
+      },
+      "responses": {
+        "planetSpeedsOn": "Passage aux vitesses dues à une planète en mètres par seconde.",
+        "planetSpeedsOff": "Passage aux vitesses d'étoile rapides en kilomètres par seconde."
       }
     },
     "wobble": {
@@ -184,6 +188,10 @@
         "distance": "Distance étoile–planète",
         "starMass": "Masse de l'étoile",
         "explanation": "Explication"
+      },
+      "responses": {
+        "telescopeViewOn": "Vue au télescope activée : la planète est cachée ; seuls restent la lumière et l'oscillation de l'étoile.",
+        "telescopeViewOff": "Vue au télescope désactivée : la planète et l'orbite sont visibles."
       }
     },
     "viewingAngle": {
@@ -198,6 +206,10 @@
         "earthAzimuth": "Direction de la Terre",
         "rotateView": "Vue 3D de l'orbite. Utilisez les flèches pour la faire tourner.",
         "explanation": "Explication"
+      },
+      "responses": {
+        "inclinationChangedPattern": "Orbite inclinée de {{inclination}} degrés. Amplitude mesurée {{measured}} mètres par seconde.",
+        "viewReset": "Vue 3D de l'orbite réinitialisée."
       }
     },
     "observatory": {
@@ -221,6 +233,11 @@
         "showAll": "Afficher tous les jours",
         "explanation": "Explication",
         "usePeak": "Prendre le plus haut pic du périodogramme comme période du modèle"
+      },
+      "responses": {
+        "observedPattern": "{{count}} mesures de vitesse radiale recueillies.",
+        "dataCleared": "Mesures effacées.",
+        "answerRevealedPattern": "Réponse révélée : période {{period}} jours, amplitude {{amplitude}} mètres par seconde."
       }
     }
   },

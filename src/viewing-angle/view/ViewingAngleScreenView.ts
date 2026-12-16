@@ -15,11 +15,14 @@ import { VIEWING_ANGLE_SCREEN_VIEW_SETTINGS } from "../../StellarWobbleConstants
  */
 
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
+import { roundSymmetric } from "scenerystack/dot";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, RichText, type TColor, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode, TimeSpeed } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
 import { TextPushButton } from "scenerystack/sun";
+import { Utterance } from "scenerystack/utterance-queue";
 import {
   FLAT_PANEL_PUSH_BUTTON_OPTIONS,
   FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
@@ -28,6 +31,7 @@ import {
   TIME_CONTROL_SPEED_RADIO_OPTIONS,
 } from "../../common/StellarWobbleButtonOptions.js";
 import { StellarWobblePanel } from "../../common/StellarWobblePanel.js";
+import { formatSignificant, toPlainText } from "../../common/view/chartUtils.js";
 import { createEquationNode, createExplanationButton, createNumberControl } from "../../common/view/controls.js";
 import { formatPlanetMass, formatSpeed, unitsDependencies } from "../../common/view/formatters.js";
 import { StringManager } from "../../i18n/StringManager.js";
@@ -232,7 +236,10 @@ export class ViewingAngleScreenView extends ScreenView {
       font: FONTS.LABEL,
       textFill: LIGHT_SURFACE_TEXT_FILL,
       maxTextWidth: CONTROL_PANEL_WIDTH - 20,
-      listener: () => this.orbitView.resetCamera(),
+      listener: () => {
+        this.orbitView.resetCamera();
+        resetViewButton.addAccessibleContextResponse(a11y.responses.viewResetStringProperty);
+      },
     });
     const controlPanel = new StellarWobblePanel(
       new VBox({
@@ -286,6 +293,20 @@ export class ViewingAngleScreenView extends ScreenView {
         ],
       }),
     );
+
+    const inclinationUtterance = new Utterance();
+    const announceInclination = (inclination: number): void => {
+      inclinationUtterance.alert = StringUtils.fillIn(a11y.responses.inclinationChangedPatternStringProperty.value, {
+        inclination: String(roundSymmetric(inclination)),
+        measured: toPlainText(formatSignificant(system.semiAmplitudeProperty.value, 2)),
+      });
+      this.addAccessibleContextResponse(inclinationUtterance);
+    };
+    system.inclinationProperty.lazyLink(announceInclination);
+
+    this.disposeEmitter.addListener(() => {
+      system.inclinationProperty.unlink(announceInclination);
+    });
   }
 
   public reset(): void {

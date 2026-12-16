@@ -170,6 +170,10 @@
         "radialVelocity": "Radial velocity",
         "sidewaysVelocity": "Sideways velocity",
         "explanation": "Explanation"
+      },
+      "responses": {
+        "planetSpeedsOn": "Switched to planet-sized speeds in meters per second.",
+        "planetSpeedsOff": "Switched to fast star speeds in kilometers per second."
       }
     },
     "wobble": {
@@ -184,6 +188,10 @@
         "distance": "Star–planet distance",
         "starMass": "Star mass",
         "explanation": "Explanation"
+      },
+      "responses": {
+        "telescopeViewOn": "Telescope view on: planet hidden; only the star's light and wobble remain.",
+        "telescopeViewOff": "Telescope view off: planet and orbit visible."
       }
     },
     "viewingAngle": {
@@ -198,6 +206,10 @@
         "earthAzimuth": "Earth's direction",
         "rotateView": "3D orbit view. Use arrow keys to rotate.",
         "explanation": "Explanation"
+      },
+      "responses": {
+        "inclinationChangedPattern": "Orbit tilted {{inclination}} degrees. Measured amplitude {{measured}} meters per second.",
+        "viewReset": "3D orbit view reset."
       }
     },
     "observatory": {
@@ -221,6 +233,11 @@
         "showAll": "Show all days",
         "explanation": "Explanation",
         "usePeak": "Use the highest periodogram peak as the model period"
+      },
+      "responses": {
+        "observedPattern": "{{count}} radial-velocity measurements collected.",
+        "dataCleared": "Measurements cleared.",
+        "answerRevealedPattern": "Answer revealed: period {{period}} days, amplitude {{amplitude}} meters per second."
       }
     }
   },

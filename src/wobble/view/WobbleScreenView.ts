@@ -17,6 +17,7 @@ import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
 import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode, TimeSpeed } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
+import { Utterance } from "scenerystack/utterance-queue";
 import { dopplerShift, H_ALPHA, shiftMagnification } from "../../common/model/stellarSpectrum.js";
 import {
   FLAT_PLAY_PAUSE_STEP_BUTTON_OPTIONS,
@@ -237,6 +238,19 @@ export class WobbleScreenView extends ScreenView {
         ],
       }),
     );
+
+    const telescopeUtterance = new Utterance();
+    const announceTelescopeView = (telescopeView: boolean): void => {
+      telescopeUtterance.alert = telescopeView
+        ? a11y.responses.telescopeViewOnStringProperty.value
+        : a11y.responses.telescopeViewOffStringProperty.value;
+      this.addAccessibleContextResponse(telescopeUtterance);
+    };
+    this.topView.telescopeViewProperty.lazyLink(announceTelescopeView);
+
+    this.disposeEmitter.addListener(() => {
+      this.topView.telescopeViewProperty.unlink(announceTelescopeView);
+    });
   }
 
   public reset(): void {
