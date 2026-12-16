@@ -17,7 +17,7 @@ import { ORBIT_3D_VIEW_NODE_SETTINGS } from "../../StellarWobbleConstants.js";
 import { Multilink, NumberProperty } from "scenerystack/axon";
 import { Range, Vector2, Vector3 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
-import { Circle, DragListener, KeyboardListener, Line, Node, Path, Rectangle, Text } from "scenerystack/scenery";
+import { Circle, Line, Node, Path, Rectangle, RichDragListener, Text } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
 import type { OrbitalSystem } from "../../common/model/OrbitalSystem.js";
 import { directionToEarth, starVelocity } from "../../common/model/orbitPhysics.js";
@@ -31,7 +31,7 @@ import {
 import { StarNode } from "../../common/view/StarNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import StellarWobbleColors from "../../StellarWobbleColors.js";
-import { FONTS } from "../../StellarWobbleConstants.js";
+import { FONTS, KEY_HOLD_DELAY_MS, KEY_HOLD_INTERVAL_MS } from "../../StellarWobbleConstants.js";
 
 const DEG = Math.PI / 180;
 
@@ -258,9 +258,12 @@ export class Orbit3DViewNode extends Node {
     );
 
     // ── Rotate by dragging or with the arrow keys ─────────────────────────────────
+    // One RichDragListener: the pointer half sits on the background (the grab target), the
+    // keyboard half on this focusable node. Each half keeps its own direction mapping: a pointer
+    // drag down tilts the view up, and so does the up arrow (or W).
     let previousPoint: Vector2 | null = null;
-    background.addInputListener(
-      new DragListener({
+    const rotateListener = new RichDragListener({
+      dragListenerOptions: {
         start: (event) => {
           previousPoint = event.pointer.point.copy();
         },
@@ -274,34 +277,34 @@ export class Orbit3DViewNode extends Node {
         end: () => {
           previousPoint = null;
         },
-      }),
-    );
+      },
+      keyboardDragListenerOptions: {
+        // Deltas are degrees; Shift does not change the step.
+        dragDelta: KEYBOARD_STEP_DEG,
+        shiftDragDelta: KEYBOARD_STEP_DEG,
+        moveOnHoldDelay: KEY_HOLD_DELAY_MS,
+        moveOnHoldInterval: KEY_HOLD_INTERVAL_MS,
+        drag: (_event, listener) => {
+          this.rotateCamera(-listener.modelDelta.x, -listener.modelDelta.y);
+        },
+      },
+    });
+    background.addInputListener(rotateListener.dragListener);
     this.tagName = "div";
     this.focusable = true;
     this.accessibleName = a11y.controls.rotateViewStringProperty;
-    this.addInputListener(
-      new KeyboardListener({
-        keys: ["arrowLeft", "arrowRight", "arrowUp", "arrowDown"],
-        fireOnHold: true,
-        fire: (_event, keysPressed) => {
-          if (keysPressed === "arrowLeft") {
-            this.rotateCamera(KEYBOARD_STEP_DEG, 0);
-          } else if (keysPressed === "arrowRight") {
-            this.rotateCamera(-KEYBOARD_STEP_DEG, 0);
-          } else if (keysPressed === "arrowUp") {
-            this.rotateCamera(0, KEYBOARD_STEP_DEG);
-          } else {
-            this.rotateCamera(0, -KEYBOARD_STEP_DEG);
-          }
-        },
-      }),
-    );
+    this.addInputListener(rotateListener.keyboardDragListener);
 
     this.children = [background, scene, title, notToScale];
     scene.clipArea = Shape.rect(0, 0, width, height);
     scene.pickable = false;
 
-    this.disposeEmitter.addListener(() => multilink.dispose());
+    this.disposeEmitter.addListener(() => {
+      multilink.dispose();
+      background.removeInputListener(rotateListener.dragListener);
+      this.removeInputListener(rotateListener.keyboardDragListener);
+      rotateListener.dispose();
+    });
   }
 
   /** Rotates the camera by these angles, degrees (elevation is clamped). */
