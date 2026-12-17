@@ -68,10 +68,7 @@ Standard fleet pattern:
 
 ## Compliance carve-outs
 
-- **Hardcoded colors (computed spectrum colours).** `SpectrumStripNode.paintCanvas` builds an `rgb(...)` fill per pixel
-  column from `VisibleColor.wavelengthToColor` scaled by brightness. These are physical colours of
-  light, not theme colours, so they do not belong in `StellarWobbleColors.ts`. LightAndAtoms does the
-  same.
+None. This sim follows the template, the compliance audit and the skill probes without approved deviations.
 
 ## Commands
 
