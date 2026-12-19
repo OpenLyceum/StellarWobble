@@ -83,7 +83,7 @@ export class StringManager {
   }
 
   /** Unit symbols and the "value units" pattern. */
-  public getUnits() {
+  public getUnitStrings() {
     return stringProperties.units;
   }
 
@@ -126,6 +126,11 @@ export class StringManager {
   /** Accessibility strings for the Observatory screen. */
   public getObservatoryA11yStrings() {
     return stringProperties.a11y.observatory;
+  }
+
+  /** Accessibility strings for every screen, one group per screen key. */
+  public getA11yStrings() {
+    return stringProperties.a11y;
   }
 
   /** Simulation-specific preference labels shown in Preferences → Simulation. */

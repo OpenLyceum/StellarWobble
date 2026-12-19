@@ -82,7 +82,7 @@ export class ObservatoryScreenView extends ScreenView {
     const stringManager = StringManager.getInstance();
     const strings = stringManager.getObservatoryStrings();
     const common = stringManager.getCommonStrings();
-    const units = stringManager.getUnits();
+    const units = stringManager.getUnitStrings();
     const a11y = stringManager.getObservatoryA11yStrings();
     const bounds = this.layoutBounds;
 
@@ -350,16 +350,14 @@ export class ObservatoryScreenView extends ScreenView {
       () => {
         const signal = model.signalProperty.value;
         const lines = [
-          strings.answerPatternStringProperty.value
-            .replace(
-              "{{period}}",
-              formatSignificant(signal.period, OBSERVATORY_SCREEN_VIEW_SETTINGS.PERIOD_FORMAT_SIGNIFICANT_DIGITS),
-            )
-            .replace(
-              "{{amplitude}}",
-              formatSignificant(signal.amplitude, OBSERVATORY_SCREEN_VIEW_SETTINGS.AMPLITUDE_FORMAT_SIGNIFICANT_DIGITS),
-            )
-            .replace("{{mass}}", formatPlanetMass(signalMinimumMass(signal))),
+          StringUtils.fillIn(strings.answerPatternStringProperty.value, {
+            period: formatSignificant(signal.period, OBSERVATORY_SCREEN_VIEW_SETTINGS.PERIOD_FORMAT_SIGNIFICANT_DIGITS),
+            amplitude: formatSignificant(
+              signal.amplitude,
+              OBSERVATORY_SCREEN_VIEW_SETTINGS.AMPLITUDE_FORMAT_SIGNIFICANT_DIGITS,
+            ),
+            mass: formatPlanetMass(signalMinimumMass(signal)),
+          }),
         ];
         if (signal.amplitude < model.precisionProperty.value / 3) {
           lines.push(strings.noPlanetAnswerStringProperty.value);

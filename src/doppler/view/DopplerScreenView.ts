@@ -16,6 +16,7 @@ import { DOPPLER_SCREEN_VIEW_SETTINGS } from "../../StellarWobbleConstants.js";
 
 import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import { type EmptySelfOptions, optionize } from "scenerystack/phet-core";
+import { StringUtils } from "scenerystack/phetcommon";
 import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
 import { ResetAllButton, TimeControlNode } from "scenerystack/scenery-phet";
 import { ScreenView, type ScreenViewOptions } from "scenerystack/sim";
@@ -74,7 +75,7 @@ export class DopplerScreenView extends ScreenView {
     const stringManager = StringManager.getInstance();
     const strings = stringManager.getDopplerStrings();
     const common = stringManager.getCommonStrings();
-    const units = stringManager.getUnits();
+    const units = stringManager.getUnitStrings();
     const a11y = stringManager.getDopplerA11yStrings();
     const bounds = this.layoutBounds;
 
@@ -182,15 +183,13 @@ export class DopplerScreenView extends ScreenView {
           units.metersPerSecondStringProperty,
         ],
         (velocity, planetSpeeds, pattern, kms, ms) =>
-          pattern
-            .replace(
-              "{{value}}",
-              formatSigned(
-                planetSpeeds ? velocity : velocity / 1000,
-                DOPPLER_SCREEN_VIEW_SETTINGS.VELOCITY_TEXT_DIGITS,
-              ),
-            )
-            .replace("{{units}}", planetSpeeds ? ms : kms),
+          StringUtils.fillIn(pattern, {
+            value: formatSigned(
+              planetSpeeds ? velocity : velocity / 1000,
+              DOPPLER_SCREEN_VIEW_SETTINGS.VELOCITY_TEXT_DIGITS,
+            ),
+            units: planetSpeeds ? ms : kms,
+          }),
       );
     const radialReadout = new RichText(
       new PatternStringProperty(strings.radialReadoutPatternStringProperty, {
