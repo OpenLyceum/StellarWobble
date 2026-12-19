@@ -24,7 +24,7 @@ export class DopplerScreenSummaryContent extends ScreenSummaryContent {
     const stringManager = StringManager.getInstance();
     const a11y = stringManager.getDopplerA11yStrings();
     const common = stringManager.getCommonStrings();
-    const units = stringManager.getUnits();
+    const units = stringManager.getUnitStrings();
 
     const shiftProperty = new DerivedProperty(
       [
