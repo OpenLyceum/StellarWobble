@@ -1,8 +1,16 @@
-# Stellar Wobble — model
+# Stellar Wobble — Model
 
-This is the physics behind the sim, for teachers and maintainers. Everything is Newtonian two-body
-motion on **circular** orbits plus the non-relativistic Doppler shift. The equations are standard;
-see any introductory astronomy text, e.g. Wright & Gaudi, *Exoplanet Detection Methods* (2013).
+Physics and target parameters behind the simulation, for teachers and maintainers. Architecture and
+implementation choices are in [implementation-notes.md](./implementation-notes.md).
+
+## Overview
+
+Stellar Wobble introduces radial-velocity exoplanet detection across four screens — **Doppler**
+(line-of-sight velocity and absorption-line shifts), **Wobble** (edge-on barycentric two-body motion
+and live RV curve), **Viewing Angle** (3D orbital inclination `i`, `M_p sin i` degeneracy and
+minimum-mass inversion) and **Observatory** (simulated nightly observations with cloud gaps,
+instrument precision, stellar jitter and Lomb–Scargle periodogram fitting). Everything uses
+Newtonian two-body motion on **circular** orbits plus the non-relativistic Doppler shift.
 
 ## Sign convention
 
@@ -134,3 +142,29 @@ Observing rules:
   sets the model's period. Nightly sampling makes aliases at 1/P ± 1 cycles per day, i.e. periods
   P/(1 ± P).
 - **Fold:** folding plots each point at frac(t / P<sub>fit</sub>).
+
+## Simplifications and assumptions
+
+- **Circular single-planet orbits.** Eccentricity is fixed at `e = 0` (including Observatory targets
+  such as Gliese 436 b whose real orbit has `e ≈ 0.14`, and Proxima Centauri where only planet b is
+  included); eccentric radial-velocity curves are covered in sibling
+  [ExtrasolarPlanets](https://github.com/OpenLyceum/ExtrasolarPlanets).
+- **First-order non-relativistic Doppler shift (`Δλ / λ_rest = v_r / c`).** Relativistic transverse
+  Doppler and gravitational-redshift terms (`~10⁻⁷` or smaller here) are omitted.
+- **Illustrative continuum-normalised absorption spectrum and schematic orbital scales.** Line
+  depths/widths, logarithmic orbit radii and `1-2-5` spectral/orbital magnification factors (always
+  labelled on screen) are chosen for legibility while numerical readouts report exact physical
+  values.
+- **Uncorrelated Gaussian stellar jitter.** Optional `2 m/s` stellar jitter is drawn independently
+  each night rather than modelled as correlated starspot rotation or p-mode oscillations.
+
+## References
+
+- J. T. Wright & B. S. Gaudi, "Exoplanet Detection Methods," in *Planets, Stars and Stellar
+  Systems*, Vol. 3 (Springer, 2013), arXiv:1210.2471.
+- M. Mayor & D. Queloz, "A Jupiter-mass companion to a solar-type star," *Nature* **378**, 355–359
+  (1995) — 51 Pegasi b.
+- N. R. Lomb (1976), *Astrophys. Space Sci.* **39**, 447; J. D. Scargle (1982), *Astrophys. J.*
+  **263**, 835 — Lomb–Scargle periodogram.
+- NASA Exoplanet Archive, Planetary Systems Composite Parameters (`pscomppars`, retrieved November
+  2026), <https://exoplanetarchive.ipac.caltech.edu/>.

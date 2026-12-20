@@ -67,28 +67,18 @@ src/
 
 ## Testing
 
-Vitest unit suite (`npm test`, requires Node ≥ 26 — see `.nvmrc`):
+Vitest unit suite (`npm test`):
 
-- `tests/orbitPhysics.test.ts` and `tests/stellarSpectrum.test.ts` check the physics against known
-  systems.
-- `tests/OrbitalSystem.test.ts` checks momentum balance, sin i scaling, the clock and the trace
-  sweep.
-- `tests/timeWindow.test.ts` checks the Observatory chart's zoom and scroll limits.
-- `tests/ObservatoryModel.test.ts` checks the real targets' minimum masses against the archive, the noise statistics (with and without stellar jitter), the period step, the periodogram peak and resets.
-- `tests/periodogram.test.ts` checks the Lomb–Scargle power (noiseless peak = 1, the recurrence against a direct evaluation, peak refinement, a weak signal in noise).
-- `tests/TimeModel.test.ts` covers the template-owned `TimeModel`.
-- `tests/memory-leak.test.ts` covers `TimeModel`, `OrbitalSystem`, `StarNode`, `SpectrumStripNode`,
-  `SpectralLineZoomNode`, and `FullSpectrumNode`.
+- `tests/orbitPhysics.test.ts` and `tests/stellarSpectrum.test.ts` — two-body kinematics, `M_p sin i`
+  inversion and Doppler shifts against known systems.
+- `tests/OrbitalSystem.test.ts` — momentum balance, `sin i` scaling, orbit clock and trace sweep.
+- `tests/timeWindow.test.ts` — Observatory chart zoom and scroll limits.
+- `tests/ObservatoryModel.test.ts` — archive targets' minimum masses, noise statistics (with and
+  without stellar jitter), `0.00005`-decade period step, periodogram peak selection and resets.
+- `tests/periodogram.test.ts` — Lomb–Scargle power (noiseless peak `= 1`, trig recurrence vs direct
+  evaluation, golden-section peak refinement and weak signals in noise).
+- `tests/TimeModel.test.ts` and `tests/memory-leak.test.ts` — `TimeModel`, `OrbitalSystem`,
+  `StarNode`, `SpectrumStripNode`, `SpectralLineZoomNode` and `FullSpectrumNode` disposal.
 
-Additional verification harnesses:
-
-- Architecture & dead-code checks: `npm run check:architecture` (dependency-cruiser),
-  `npm run test:architecture` (`tests/architecture.node-test.ts`, `tests/biome-plugins.node-test.ts`),
-  `npm run check:unused` (knip).
-- Leak soaks (run by hand, not in CI): `npm run test:soak` runs `npm run test:soak:headless`
-  (`tests/soak/headless.soak.ts` + `tests/helpers/headlessSoak.ts`) and `npm run test:soak:browser`
-  (`tests/soak/browser.spec.ts`).
-- Fuzz with `npm run test:fuzz` (`test:fuzz:quick`, `test:fuzz:long` via `tests/fuzz/fuzz.spec.ts`).
-
-In the dev console the screen models are `phet.joist.sim.screens[i].model`, at index 0 when the URL
+In the dev console the screen models are `phet.joist.sim.screens[i].model`, at index `0` when the URL
 has `?screens=n`.
