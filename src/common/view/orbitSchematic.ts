@@ -6,14 +6,18 @@
  * (magnified) star-orbit radius. Geometry is pure; Node factories are thin.
  */
 
+import { DerivedProperty, PatternStringProperty, type TReadOnlyProperty } from "scenerystack/axon";
 import type { Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import type { TPaint } from "scenerystack/scenery";
-import { Path } from "scenerystack/scenery";
+import { Path, Text, type TextOptions } from "scenerystack/scenery";
 import { ArrowNode } from "scenerystack/scenery-phet";
+import { StringManager } from "../../i18n/StringManager.js";
 import StellarWobbleColors from "../../StellarWobbleColors.js";
-import { ORBIT_SCHEMATIC_SETTINGS } from "../../StellarWobbleConstants.js";
+import { FONTS, ORBIT_SCHEMATIC_SETTINGS } from "../../StellarWobbleConstants.js";
+import type { OrbitalSystem } from "../model/OrbitalSystem.js";
 import { shiftMagnification } from "../model/stellarSpectrum.js";
+import { formatGrouped } from "./chartUtils.js";
 
 /** Options shared by the star-velocity and radial-component ArrowNodes. */
 export type VelocityArrowOptions = {
@@ -73,6 +77,40 @@ export function drawnStarOrbitRadius(
 ): number {
   const unmagnified = starToPlanetRadiusRatio * drawnPlanetOrbitRadius;
   return Math.max(unmagnified * shiftMagnification(unmagnified, maxStarOrbitRadius), 0.5);
+}
+
+/** The "Star's motion drawn ×N" label every view of a magnified star orbit carries. */
+export function createStarMotionLabel(
+  magnificationProperty: TReadOnlyProperty<number>,
+  options: Pick<TextOptions, "maxWidth" | "left" | "top" | "bottom">,
+): Text {
+  const stringProperty = new PatternStringProperty(
+    StringManager.getInstance().getWobbleStrings().starMotionMagnifiedPatternStringProperty,
+    { factor: new DerivedProperty([magnificationProperty], (magnification) => formatGrouped(magnification)) },
+  );
+  return new Text(stringProperty, {
+    font: FONTS.SMALL,
+    fill: StellarWobbleColors.starOrbitPathColorProperty,
+    ...options,
+  });
+}
+
+/**
+ * The label for a view whose planet orbit has a fixed drawn radius. The factor is
+ * the one {@link drawnStarOrbitRadius} applies for the same radii.
+ */
+export function createFixedOrbitStarMotionLabel(
+  system: OrbitalSystem,
+  drawnPlanetOrbitRadius: number,
+  maxStarOrbitRadius: number,
+  options: Pick<TextOptions, "maxWidth" | "left" | "top" | "bottom">,
+): Text {
+  const magnificationProperty = new DerivedProperty(
+    [system.starOrbitRadiusProperty, system.planetOrbitRadiusProperty],
+    (starRadius, planetRadius) =>
+      shiftMagnification((starRadius / planetRadius) * drawnPlanetOrbitRadius, maxStarOrbitRadius),
+  );
+  return createStarMotionLabel(magnificationProperty, options);
 }
 
 /** Whether the radial-component arrow is long enough to draw. */

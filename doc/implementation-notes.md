@@ -51,7 +51,13 @@ src/
 - **The period slider steps 0.00005 decade.** NumberControl rounds both the slider and the arrow
   buttons to multiples of `delta`, so on a logarithmic control `delta` is the relative resolution of
   every reachable value. The earlier 0.002 decade (0.46 %) left the best fit of a long run between two
-  reachable periods; the slider is for coarse moves, the arrows and the periodogram for fine ones.
+  reachable periods. The arrow keys and the double-arrow buttons use a separate 0.01-decade step
+  (`coarseDelta` in `createNumberControl`), so a period can be set by hand in a reasonable number of
+  steps; Shift + arrow key and the single-arrow buttons keep the fine step.
+- **Observing stops at 300 measurements.** The buttons are disabled and the count says "(maximum)"
+  until the data are cleared, so no night is dropped silently and the chart always starts at day 0.
+- **Slider values are spoken without markup.** `createNumberControl` gives NumberDisplay a visual and
+  an accessible string; masses are spoken in words (`a11y.units`).
 - **The periodogram is cached and drawn per pixel column.** `ObservatoryModel.periodogram()` computes
   it on first use after the data change (rotation recurrence, no trig in the inner loop), and
   `PeriodogramNode` draws the highest power in each pixel column so no narrow peak disappears.
@@ -74,7 +80,10 @@ Vitest unit suite (`npm test`):
 - `tests/OrbitalSystem.test.ts` — momentum balance, `sin i` scaling, orbit clock and trace sweep.
 - `tests/timeWindow.test.ts` — Observatory chart zoom and scroll limits.
 - `tests/ObservatoryModel.test.ts` — archive targets' minimum masses, noise statistics (with and
-  without stellar jitter), `0.00005`-decade period step, periodogram peak selection and resets.
+  without stellar jitter), `0.00005`-decade period step, the 300-measurement limit, periodogram peak selection (also on very
+  long runs) and resets.
+- `tests/screenViews.test.ts` — the real screen views: drawn star speed below the wave speed, fit
+  steps, spoken slider values in every locale, the face-on warning and the star-orbit labels.
 - `tests/periodogram.test.ts` — Lomb–Scargle power (noiseless peak `= 1`, trig recurrence vs direct
   evaluation, golden-section peak refinement and weak signals in noise).
 - `tests/TimeModel.test.ts` and `tests/memory-leak.test.ts` — `TimeModel`, `OrbitalSystem`,

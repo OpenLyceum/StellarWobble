@@ -11,7 +11,7 @@ import { ORBIT_3D_VIEW_NODE_SETTINGS } from "../../StellarWobbleConstants.js";
  * (red away, blue toward). Only that part shifts the star's spectral lines.
  *
  * Not to scale: the planet's orbit has a fixed drawn size and the star's own
- * orbit is magnified (as on the Wobble screen).
+ * orbit is magnified by a labelled factor (as on the Wobble screen).
  */
 
 import { Multilink, NumberProperty } from "scenerystack/axon";
@@ -23,6 +23,7 @@ import type { OrbitalSystem } from "../../common/model/OrbitalSystem.js";
 import { directionToEarth, starVelocity } from "../../common/model/orbitPhysics.js";
 import {
   createBarycenterMarker,
+  createFixedOrbitStarMotionLabel,
   createVelocityArrows,
   drawnStarOrbitRadius,
   isRadialArrowVisible,
@@ -94,6 +95,12 @@ export class Orbit3DViewNode extends Node {
       maxWidth: width / 2,
       left: ORBIT_3D_VIEW_NODE_SETTINGS.NOT_TO_SCALE_LEFT,
       top: ORBIT_3D_VIEW_NODE_SETTINGS.NOT_TO_SCALE_TOP,
+    });
+
+    const starMotionLabel = createFixedOrbitStarMotionLabel(system, PLANET_ORBIT_RADIUS, MAX_STAR_ORBIT_RADIUS, {
+      maxWidth: width - ORBIT_3D_VIEW_NODE_SETTINGS.TITLE_MAX_WIDTH_OFFSET,
+      left: ORBIT_3D_VIEW_NODE_SETTINGS.NOT_TO_SCALE_LEFT,
+      bottom: height - ORBIT_3D_VIEW_NODE_SETTINGS.MAGNIFICATION_BOTTOM_MARGIN,
     });
 
     const planeFill = new Path(null, {
@@ -295,7 +302,7 @@ export class Orbit3DViewNode extends Node {
     this.accessibleName = a11y.controls.rotateViewStringProperty;
     this.addInputListener(rotateListener.keyboardDragListener);
 
-    this.children = [background, scene, title, notToScale];
+    this.children = [background, scene, title, notToScale, starMotionLabel];
     scene.clipArea = Shape.rect(0, 0, width, height);
     scene.pickable = false;
 

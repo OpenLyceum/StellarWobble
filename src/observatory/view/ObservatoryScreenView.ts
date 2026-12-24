@@ -43,6 +43,8 @@ import {
   CONTROL_PANEL_WIDTH,
   FIT_AMPLITUDE_RANGE_MS,
   FIT_AMPLITUDE_STEP_DECADES,
+  FIT_COARSE_STEP_DECADES,
+  FIT_PAGE_STEP_DECADES,
   FIT_PERIOD_RANGE_DAYS,
   FIT_PERIOD_STEP_DECADES,
   FONTS,
@@ -168,6 +170,7 @@ export class ObservatoryScreenView extends ScreenView {
       CADENCE_RANGE_DAYS,
       {
         unitsProperty: units.dayAbbreviationStringProperty,
+        accessibleUnitsProperty: units.daysStringProperty,
         logarithmic: true,
         significantFigures: OBSERVATORY_SCREEN_VIEW_SETTINGS.CADENCE_CONTROL_SIGNIFICANT_FIGURES,
         accessibleName: a11y.controls.cadenceStringProperty,
@@ -177,33 +180,45 @@ export class ObservatoryScreenView extends ScreenView {
       model.jitterProperty,
       new PatternStringProperty(strings.jitterPatternStringProperty, { value: STELLAR_JITTER_MS }),
     );
+    /** Says how many measurements there are, and that observing has stopped once the data set is full. */
+    const announceMeasurements = (button: TextPushButton): void => {
+      const pattern = model.isFullProperty.value
+        ? a11y.responses.observedMaximumPatternStringProperty
+        : a11y.responses.observedPatternStringProperty;
+      button.addAccessibleContextResponse(
+        StringUtils.fillIn(pattern.value, { count: String(model.measurementCountProperty.value) }),
+      );
+    };
     const observeOneButton = pushButton(strings.observeOneStringProperty, () => {
       model.observe(1);
-      observeOneButton.addAccessibleContextResponse(
-        StringUtils.fillIn(a11y.responses.observedPatternStringProperty.value, {
-          count: String(model.measurementCountProperty.value),
-        }),
-      );
+      announceMeasurements(observeOneButton);
     });
     const observeTenButton = pushButton(strings.observeTenStringProperty, () => {
       model.observe(10);
-      observeTenButton.addAccessibleContextResponse(
-        StringUtils.fillIn(a11y.responses.observedPatternStringProperty.value, {
-          count: String(model.measurementCountProperty.value),
-        }),
-      );
+      announceMeasurements(observeTenButton);
+    });
+    model.isFullProperty.link((isFull) => {
+      observeOneButton.enabled = !isFull;
+      observeTenButton.enabled = !isFull;
     });
     const clearButton = pushButton(strings.clearDataStringProperty, () => {
       model.clearData();
       clearButton.addAccessibleContextResponse(a11y.responses.dataClearedStringProperty);
     });
+    const measurementsPatternProperty = new DerivedProperty(
+      [
+        model.isFullProperty,
+        strings.measurementsPatternStringProperty,
+        strings.measurementsMaximumPatternStringProperty,
+      ],
+      (isFull, pattern, maximumPattern) => (isFull ? maximumPattern : pattern),
+    );
     const measurementsText = new Text(
-      new PatternStringProperty(strings.measurementsPatternStringProperty, {
+      new PatternStringProperty(measurementsPatternProperty, {
         count: model.measurementCountProperty,
-        span: new DerivedProperty([model.measurementCountProperty], () => {
-          const last = model.measurements[model.measurements.length - 1];
-          return formatSignificant(last ? last.time : 0, OBSERVATORY_SCREEN_VIEW_SETTINGS.MEASUREMENTS_TEXT_DIGITS);
-        }),
+        span: new DerivedProperty([model.measurementSpanProperty], (span) =>
+          formatSignificant(span, OBSERVATORY_SCREEN_VIEW_SETTINGS.MEASUREMENTS_TEXT_DIGITS),
+        ),
       }),
       { font: FONTS.SMALL, fill: StellarWobbleColors.mutedTextColorProperty, maxWidth: CONTROL_PANEL_WIDTH },
     );
@@ -247,6 +262,8 @@ export class ObservatoryScreenView extends ScreenView {
         logarithmic: true,
         significantFigures: OBSERVATORY_SCREEN_VIEW_SETTINGS.PERIOD_CONTROL_SIGNIFICANT_FIGURES,
         delta: FIT_PERIOD_STEP_DECADES,
+        coarseDelta: FIT_COARSE_STEP_DECADES,
+        pageDelta: FIT_PAGE_STEP_DECADES,
         accessibleName: a11y.controls.fitPeriodStringProperty,
       },
     );
@@ -258,6 +275,8 @@ export class ObservatoryScreenView extends ScreenView {
         unitsProperty: units.metersPerSecondStringProperty,
         logarithmic: true,
         delta: FIT_AMPLITUDE_STEP_DECADES,
+        coarseDelta: FIT_COARSE_STEP_DECADES,
+        pageDelta: FIT_PAGE_STEP_DECADES,
         accessibleName: a11y.controls.fitAmplitudeStringProperty,
       },
     );

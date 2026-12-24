@@ -94,6 +94,7 @@
     "trueMassPattern": "Masa real del planeta: {{value}}",
     "minimumMassPattern": "Masa que deducimos (mínima): {{value}}",
     "faceOnWarning": "De frente: la estrella solo se mueve a través del cielo, nunca hacia nosotros ni alejándose. Sin corrimiento Doppler: ¡el planeta pasa desapercibido!",
+    "nearlyFaceOnWarning": "Casi de frente: casi todo el movimiento de la estrella es a través del cielo. La señal es mucho más débil que de canto, y la masa que deducimos es muy inferior a la verdadera.",
     "equation": "K = v<sub>★</sub> sen i       M<sub>p</sub> sen i ≤ M<sub>p</sub>",
     "explanationTitle": "Importa desde dónde miramos",
     "explanation1": "El efecto Doppler solo mide la parte del movimiento de la estrella a lo largo de nuestra línea de visión. Cuánto del bamboleo vemos depende de cómo está inclinada la órbita respecto a la Tierra.",
@@ -124,6 +125,7 @@
     "observeTen": "Observar 10 noches",
     "clearData": "Borrar datos",
     "measurementsPattern": "Mediciones: {{count}} en {{span}} días",
+    "measurementsMaximumPattern": "Mediciones: {{count}} en {{span}} días (máximo)",
     "fitTitle": "Tu modelo",
     "fitPeriod": "Período",
     "fitAmplitude": "Amplitud",
@@ -155,10 +157,14 @@
     "usePeak": "Usar el pico más alto",
     "periodogramHint": "Haz clic en un pico para usar su período.",
     "transitsNote": "Este planeta también transita frente a su estrella: busca sus caídas en Cazador de tránsitos.",
-    "explanation5": "El periodograma prueba todos los períodos de 1 a 5000 días y muestra qué parte de la dispersión explica una sinusoide de ese período. El pico más alto suele ser el planeta. Observar una vez por noche también produce picos falsos, llamados alias, cerca de 1 día y en P/(1 ± P) días: pliega los datos para comprobarlo.",
+    "explanation5": "El periodograma prueba todos los períodos de 1 a 5000 días y muestra qué parte de la dispersión explica una sinusoide de ese período. El pico más alto suele ser el planeta. Observar una vez por noche también produce picos falsos, llamados alias, cerca de 1 día, en P/(P − 1) días: pliega los datos para comprobarlo.",
     "explanation6": "Agitación estelar: la propia superficie de la estrella (convección, manchas, oscilaciones) también se mueve uno o dos metros por segundo. Ese movimiento no está en las barras de error, así que con la agitación activada incluso el modelo correcto se dispersa más de 1 × las barras de error."
   },
   "a11y": {
+    "units": {
+      "solarMasses": "masas solares",
+      "jupiterMasses": "masas de Júpiter"
+    },
     "doppler": {
       "screenSummary": {
         "playArea": "El área de juego muestra una estrella que envía ondas de luz hacia la Tierra, abajo, con flechas para la velocidad de la estrella. Debajo, el espectro de la estrella se compara con un espectro de laboratorio, y dos líneas oscuras, hidrógeno beta e hidrógeno alfa, se amplían para mostrar su desplazamiento.",
@@ -197,7 +203,7 @@
     "viewingAngle": {
       "screenSummary": {
         "playArea": "El área de juego muestra la órbita en 3D con una flecha hacia la Tierra, la órbita vista desde la Tierra y un gráfico de la velocidad radial de la estrella en una órbita, comparada con lo que vería un observador de canto.",
-        "controlArea": "El área de control tiene deslizadores para la inclinación de la órbita y la dirección de la Tierra, un botón para restablecer la vista, controles de tiempo, un botón de explicación y un botón Restablecer todo.",
+        "controlArea": "El área de control tiene deslizadores para la inclinación de la órbita, la dirección de la Tierra y la masa del planeta, un botón para restablecer la vista, controles de tiempo, un botón de explicación y un botón Restablecer todo.",
         "interactionHint": "Inclina la órbita de canto a de frente y observa cómo la señal de velocidad radial desaparece."
       },
       "currentDetailsPattern": "La órbita está inclinada {{inclination}} grados. Medimos {{measured}} metros por segundo de {{edgeOn}} de canto, así que deducimos una masa mínima de {{minimum}} masas de Júpiter para un planeta de {{trueMass}}.",
@@ -236,6 +242,7 @@
       },
       "responses": {
         "observedPattern": "{{count}} mediciones de velocidad radial recopiladas.",
+        "observedMaximumPattern": "{{count}} mediciones de velocidad radial, el máximo. Borra los datos para volver a observar.",
         "dataCleared": "Mediciones borradas.",
         "answerRevealedPattern": "Respuesta revelada: período {{period}} días, amplitud {{amplitude}} metros por segundo."
       }

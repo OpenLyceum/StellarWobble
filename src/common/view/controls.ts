@@ -5,7 +5,7 @@ import { CONTROLS_SETTINGS } from "../../StellarWobbleConstants.js";
  * Factories for the themed controls every screen uses:
  *  - {@link createNumberControl}: a NumberControl with a units suffix, a
  *    significant-figure readout, and an optional logarithmic slider (masses and
- *    distances span several decades). Adapted from ExtrasolarPlanets.
+ *    distances span several decades), with optional coarse buttons. Adapted from ExtrasolarPlanets.
  *  - {@link createCheckbox}: a themed checkbox with a text label.
  *  - {@link createExplanationButton}: an info button opening a dialog of short
  *    explanatory paragraphs.
@@ -14,29 +14,44 @@ import { CONTROLS_SETTINGS } from "../../StellarWobbleConstants.js";
  */
 
 import { NumberProperty, type PhetioProperty, type Property, type TReadOnlyProperty } from "scenerystack/axon";
-import { Range } from "scenerystack/dot";
+import { Range, roundToInterval } from "scenerystack/dot";
 import { combineOptions } from "scenerystack/phet-core";
 import { StringUtils } from "scenerystack/phetcommon";
-import { type Node, RichText, Text, VBox } from "scenerystack/scenery";
-import { InfoButton, NumberControl, type NumberControlOptions, PhetFont } from "scenerystack/scenery-phet";
+import { HBox, Node, RichText, Text, VBox } from "scenerystack/scenery";
+import {
+  InfoButton,
+  type LayoutFunction,
+  NumberControl,
+  type NumberControlOptions,
+  PhetFont,
+} from "scenerystack/scenery-phet";
 import { Dialog } from "scenerystack/sim";
-import { Checkbox, type CheckboxOptions } from "scenerystack/sun";
+import { ArrowButton, Checkbox, type CheckboxOptions } from "scenerystack/sun";
 import { StringManager } from "../../i18n/StringManager.js";
 import StellarWobbleColors from "../../StellarWobbleColors.js";
-import { FONTS } from "../../StellarWobbleConstants.js";
+import { FONTS, STELLAR_WOBBLE_CONTROL_OPTIONS_SETTINGS } from "../../StellarWobbleConstants.js";
 import {
   STELLAR_WOBBLE_CHECKBOX_OPTIONS,
   STELLAR_WOBBLE_NUMBER_CONTROL_OPTIONS,
 } from "../StellarWobbleControlOptions.js";
-import { formatSignificant } from "./chartUtils.js";
+import { formatSignificant, toPlainText } from "./chartUtils.js";
 
 export type CreateNumberControlOptions = {
   /** Localized unit symbol appended after the value (rich text, e.g. M<sub>J</sub>). */
   unitsProperty?: TReadOnlyProperty<string>;
+  /** Units as a screen reader says them (e.g. "Jupiter masses"); defaults to the symbol without markup. */
+  accessibleUnitsProperty?: TReadOnlyProperty<string>;
   /** Significant figures of the readout (default 3). */
   significantFigures?: number;
   /** Arrow-button step; in decades on a logarithmic control (default 1/100 of the range, or 0.02 decade). */
   delta?: number;
+  /**
+   * A second, larger step, in the same unit as `delta`: adds a pair of double-arrow
+   * buttons and becomes the arrow-key step (Shift + arrow key keeps `delta`).
+   */
+  coarseDelta?: number;
+  /** Page Up / Page Down step, in the same unit as `delta` (default 1/10 of the range). */
+  pageDelta?: number;
   /** Move the slider on a log₁₀ scale. */
   logarithmic?: boolean;
   /** Accessible name; defaults to the visible title. */
@@ -48,6 +63,59 @@ export type CreateNumberControlOptions = {
 };
 
 const DIALOG_TITLE_FONT = new PhetFont({ size: CONTROLS_SETTINGS.DIALOG_TITLE_FONT_SIZE, weight: "bold" });
+
+/**
+ * NumberControl's layout 4 (title and readout above, buttons beside the slider)
+ * with a double-arrow button outside each single-arrow one, moving `property` by `step`.
+ * The buttons are pointer-only, like NumberControl's own: the slider owns the keyboard.
+ */
+function createCoarseFineLayout(
+  property: PhetioProperty<number>,
+  range: Range,
+  step: number,
+  fineStep: number,
+): LayoutFunction {
+  const createCoarseButton = (direction: "left" | "right"): ArrowButton => {
+    const change = direction === "left" ? -step : step;
+    const button = new ArrowButton(
+      direction,
+      () => {
+        property.value = range.constrainValue(roundToInterval(property.value + change, fineStep));
+      },
+      {
+        ...STELLAR_WOBBLE_NUMBER_CONTROL_OPTIONS.arrowButtonOptions,
+        numberOfArrows: 2,
+        arrowSpacing: CONTROLS_SETTINGS.COARSE_ARROW_SPACING,
+        tagName: null,
+      },
+    );
+    property.link((value) => {
+      button.enabled = direction === "left" ? value > range.min : value < range.max;
+    });
+    return button;
+  };
+  return (titleNode, numberDisplay, slider, decrementButton, incrementButton) =>
+    new VBox({
+      spacing: STELLAR_WOBBLE_CONTROL_OPTIONS_SETTINGS.STELLAR_WOBBLE_NUMBER_CONTROL_OPTIONS_VERTICAL_SPACING,
+      children: [
+        new HBox({
+          spacing: STELLAR_WOBBLE_CONTROL_OPTIONS_SETTINGS.STELLAR_WOBBLE_NUMBER_CONTROL_OPTIONS_SLIDER_PADDING,
+          children: [titleNode, new Node({ children: [numberDisplay] })],
+          layoutOptions: { stretch: true },
+        }),
+        new HBox({
+          spacing: CONTROLS_SETTINGS.COARSE_BUTTON_SPACING,
+          children: [
+            createCoarseButton("left"),
+            ...(decrementButton ? [decrementButton] : []),
+            slider,
+            ...(incrementButton ? [incrementButton] : []),
+            createCoarseButton("right"),
+          ],
+        }),
+      ],
+    });
+}
 
 /** Rounds a value to `significantFigures`. */
 const roundToFigures = (value: number, significantFigures: number): number =>
@@ -95,14 +163,28 @@ export function createNumberControl(
   const toValue = (controlled: number): number => (logarithmic ? range.constrainValue(10 ** controlled) : controlled);
 
   const unitsProperty = options.unitsProperty;
-  const format = (controlled: number): string => {
-    const text = formatSignificant(roundToFigures(toValue(controlled), figures), figures);
-    if (!unitsProperty) {
+  const accessibleUnitsProperty = options.accessibleUnitsProperty ?? unitsProperty;
+  const withUnits = (text: string, unitsText: string | undefined): string => {
+    if (unitsText === undefined) {
       return text;
     }
     return options.compactUnits
-      ? `${text}${unitsProperty.value}`
-      : StringUtils.fillIn(units.valueUnitsPatternStringProperty.value, { value: text, units: unitsProperty.value });
+      ? `${text}${unitsText}`
+      : StringUtils.fillIn(units.valueUnitsPatternStringProperty.value, { value: text, units: unitsText });
+  };
+  // The readout is rich text; the slider's aria-valuetext must be plain.
+  const format = (controlled: number): { visualString: string; accessibleString: string } => {
+    const text = formatSignificant(roundToFigures(toValue(controlled), figures), figures);
+    return {
+      visualString: withUnits(text, unitsProperty?.value),
+      accessibleString: toPlainText(withUnits(text, accessibleUnitsProperty?.value)),
+    };
+  };
+
+  const coarseDelta = options.coarseDelta;
+  const sliderOptions = {
+    ...(coarseDelta !== undefined && { keyboardStep: coarseDelta }),
+    ...(options.pageDelta !== undefined && { pageKeyboardStep: options.pageDelta }),
   };
 
   return new NumberControl(
@@ -114,6 +196,10 @@ export function createNumberControl(
       STELLAR_WOBBLE_NUMBER_CONTROL_OPTIONS,
       {
         delta,
+        sliderOptions,
+        ...(coarseDelta !== undefined && {
+          layoutFunction: createCoarseFineLayout(controlledProperty, controlledRange, coarseDelta, delta),
+        }),
         accessibleName: options.accessibleName ?? titleProperty,
         titleNodeOptions: {
           fill: StellarWobbleColors.textColorProperty,
@@ -125,9 +211,11 @@ export function createNumberControl(
           textOptions: { fill: StellarWobbleColors.controlSurfaceTextColorProperty, font: FONTS.LABEL },
           backgroundFill: StellarWobbleColors.controlSurfaceColorProperty,
           numberFormatter: format,
-          numberFormatterDependencies: unitsProperty
-            ? [unitsProperty, units.valueUnitsPatternStringProperty]
-            : [units.valueUnitsPatternStringProperty],
+          numberFormatterDependencies: [
+            units.valueUnitsPatternStringProperty,
+            ...(unitsProperty ? [unitsProperty] : []),
+            ...(accessibleUnitsProperty && accessibleUnitsProperty !== unitsProperty ? [accessibleUnitsProperty] : []),
+          ],
           maxWidth: CONTROLS_SETTINGS.CREATE_NUMBER_CONTROL_MAX_WIDTH_VARIANT_2,
         },
       },

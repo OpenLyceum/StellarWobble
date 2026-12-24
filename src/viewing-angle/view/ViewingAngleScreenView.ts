@@ -45,6 +45,7 @@ import {
   SCREEN_VIEW_MARGIN,
 } from "../../StellarWobbleConstants.js";
 import type { ViewingAngleModel } from "../model/ViewingAngleModel.js";
+import { createFaceOnWarningStringProperty } from "./faceOnWarning.js";
 import { Orbit3DViewNode } from "./Orbit3DViewNode.js";
 import { PhaseRVChartNode } from "./PhaseRVChartNode.js";
 import { SkyViewNode } from "./SkyViewNode.js";
@@ -58,9 +59,6 @@ const SKY_VIEW_SIZE: number = VIEWING_ANGLE_SCREEN_VIEW_SETTINGS.SKY_VIEW_SIZE;
 const CHART_WIDTH: number = VIEWING_ANGLE_SCREEN_VIEW_SETTINGS.CHART_WIDTH;
 const CHART_HEIGHT: number = VIEWING_ANGLE_SCREEN_VIEW_SETTINGS.CHART_HEIGHT;
 const READOUT_WIDTH: number = VIEWING_ANGLE_SCREEN_VIEW_SETTINGS.READOUT_WIDTH;
-
-/** Below this inclination (degrees) the face-on warning is shown. */
-const FACE_ON_WARNING_INCLINATION: number = VIEWING_ANGLE_SCREEN_VIEW_SETTINGS.FACE_ON_WARNING_INCLINATION;
 
 export class ViewingAngleScreenView extends ScreenView {
   private readonly orbitView: Orbit3DViewNode;
@@ -131,14 +129,12 @@ export class ViewingAngleScreenView extends ScreenView {
       () => formatPlanetMass(model.minimumMassProperty.value),
       StellarWobbleColors.accentColorProperty,
     );
-    const faceOnWarning = new RichText(strings.faceOnWarningStringProperty, {
+    const faceOnWarningStringProperty = createFaceOnWarningStringProperty(system.inclinationProperty);
+    const faceOnWarning = new RichText(faceOnWarningStringProperty, {
       font: FONTS.READOUT,
       fill: StellarWobbleColors.redshiftColorProperty,
       lineWrap: READOUT_WIDTH,
-      visibleProperty: new DerivedProperty(
-        [system.inclinationProperty],
-        (inclination) => inclination < FACE_ON_WARNING_INCLINATION,
-      ),
+      visibleProperty: new DerivedProperty([faceOnWarningStringProperty], (warning) => warning.length > 0),
     });
     const equation = createEquationNode(
       preferences.showEquationsProperty,
@@ -229,7 +225,11 @@ export class ViewingAngleScreenView extends ScreenView {
       common.planetMassStringProperty,
       system.planetMassProperty,
       PLANET_MASS_RANGE,
-      { unitsProperty: units.jupiterMassesStringProperty, logarithmic: true },
+      {
+        unitsProperty: units.jupiterMassesStringProperty,
+        accessibleUnitsProperty: stringManager.getSpokenUnitStrings().jupiterMassesStringProperty,
+        logarithmic: true,
+      },
     );
     const resetViewButton = new TextPushButton(strings.resetViewStringProperty, {
       ...FLAT_PANEL_PUSH_BUTTON_OPTIONS,

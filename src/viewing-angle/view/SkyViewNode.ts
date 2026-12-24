@@ -9,6 +9,7 @@ import { SKY_VIEW_NODE_SETTINGS } from "../../StellarWobbleConstants.js";
  *
  * The horizontal axis is the line of nodes, where the orbit crosses the sky
  * plane, so the orbit's long axis stays horizontal while the tilt changes.
+ * The star's own orbit is magnified by a labelled factor.
  */
 
 import { Multilink } from "scenerystack/axon";
@@ -17,7 +18,7 @@ import { Shape } from "scenerystack/kite";
 import { Circle, Node, Path, Rectangle, Text } from "scenerystack/scenery";
 import type { OrbitalSystem } from "../../common/model/OrbitalSystem.js";
 import { directionToEarth } from "../../common/model/orbitPhysics.js";
-import { shiftMagnification } from "../../common/model/stellarSpectrum.js";
+import { createFixedOrbitStarMotionLabel, drawnStarOrbitRadius } from "../../common/view/orbitSchematic.js";
 import { StarNode } from "../../common/view/StarNode.js";
 import { StringManager } from "../../i18n/StringManager.js";
 import StellarWobbleColors from "../../StellarWobbleColors.js";
@@ -44,6 +45,11 @@ export class SkyViewNode extends Node {
       maxWidth: size - SKY_VIEW_NODE_SETTINGS.TITLE_MAX_WIDTH_OFFSET,
       left: SKY_VIEW_NODE_SETTINGS.TITLE_LEFT,
       top: SKY_VIEW_NODE_SETTINGS.TITLE_TOP,
+    });
+    const starMotionLabel = createFixedOrbitStarMotionLabel(system, orbitRadius, maxStarRadius, {
+      maxWidth: size - SKY_VIEW_NODE_SETTINGS.TITLE_MAX_WIDTH_OFFSET,
+      left: SKY_VIEW_NODE_SETTINGS.TITLE_LEFT,
+      top: SKY_VIEW_NODE_SETTINGS.MAGNIFICATION_TOP,
     });
     const planetOrbit = new Path(null, {
       stroke: StellarWobbleColors.orbitPathColorProperty,
@@ -81,7 +87,7 @@ export class SkyViewNode extends Node {
         };
 
         const ratio = system.starOrbitRadiusProperty.value / system.planetOrbitRadiusProperty.value;
-        const starRadius = ratio * orbitRadius * shiftMagnification(ratio * orbitRadius, maxStarRadius);
+        const starRadius = drawnStarOrbitRadius(ratio, orbitRadius, maxStarRadius);
         const ellipse = (radius: number): Shape => {
           const shape = new Shape();
           for (let i = 0; i <= ORBIT_SAMPLES; i++) {
@@ -92,7 +98,7 @@ export class SkyViewNode extends Node {
           return shape;
         };
         planetOrbit.shape = ellipse(orbitRadius);
-        starOrbit.shape = ellipse(Math.max(starRadius, 0.5));
+        starOrbit.shape = ellipse(starRadius);
 
         const theta = 2 * Math.PI * system.phaseProperty.value;
         const planetDepth = { depth: 0 };
@@ -111,7 +117,7 @@ export class SkyViewNode extends Node {
       },
     );
 
-    this.children = [background, planetOrbit, starOrbit, bodies, title];
+    this.children = [background, planetOrbit, starOrbit, bodies, title, starMotionLabel];
     this.disposeEmitter.addListener(() => multilink.dispose());
   }
 }

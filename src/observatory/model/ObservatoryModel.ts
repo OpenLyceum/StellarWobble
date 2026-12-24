@@ -47,7 +47,7 @@ import {
 } from "../../StellarWobbleConstants.js";
 import { ObservatoryTarget } from "./ObservatoryTarget.js";
 import { type PlanetSignal, randomMysterySignal, referenceSignal, signalVelocity } from "./PlanetSignal.js";
-import { lombScargle, type Periodogram, peakIndex, refinePeakPeriod } from "./periodogram.js";
+import { highestPeakPeriod, lombScargle, type Periodogram } from "./periodogram.js";
 
 /** RMS residual (m/s) and the same scatter in units of each error bar. */
 type Residuals = {
@@ -140,6 +140,18 @@ export class ObservatoryModel implements TModel {
   /** A copy of {@link measurements}, republished once per observing batch or clear. */
   private readonly measurementsSnapshotProperty = new Property<readonly Measurement[]>([]);
 
+  /** Time from the first measurement to the last, days (0 with fewer than two). */
+  public readonly measurementSpanProperty: TReadOnlyProperty<number> = new DerivedProperty(
+    [this.measurementsSnapshotProperty],
+    (measurements) => (measurements.at(-1)?.time ?? 0) - (measurements[0]?.time ?? 0),
+  );
+
+  /** Whether the data set holds MAX_MEASUREMENTS: no more nights until it is cleared. */
+  public readonly isFullProperty: TReadOnlyProperty<boolean> = new DerivedProperty(
+    [this.measurementCountProperty],
+    (count) => count >= MAX_MEASUREMENTS,
+  );
+
   /** Both residuals of the user's model against the measurements, computed together (null with no data). */
   private readonly residualsProperty: TReadOnlyProperty<Residuals | null>;
 
@@ -204,12 +216,16 @@ export class ObservatoryModel implements TModel {
     );
   }
 
-  /** Observes `nights` nights, adding one measurement per night. */
+  /** Observes `nights` nights, adding one measurement per night, up to MAX_MEASUREMENTS in all. */
   public observe(nights: number): void {
     const signal = this.signalProperty.value;
     const precision = this.precisionProperty.value;
     const jitter = this.jitterProperty.value ? STELLAR_JITTER_MS : 0;
-    for (let i = 0; i < nights; i++) {
+    const count = Math.min(nights, MAX_MEASUREMENTS - this.measurements.length);
+    if (count <= 0) {
+      return;
+    }
+    for (let i = 0; i < count; i++) {
       while (dotRandom.nextDouble() < CLOUD_PROBABILITY) {
         this.nextNight += 1;
       }
@@ -221,9 +237,6 @@ export class ObservatoryModel implements TModel {
         uncertainty: precision,
       });
       this.nextNight += this.cadenceProperty.value;
-    }
-    if (this.measurements.length > MAX_MEASUREMENTS) {
-      this.measurements.splice(0, this.measurements.length - MAX_MEASUREMENTS);
     }
     this._measurementCountProperty.value = this.measurements.length;
     this.measurementsSnapshotProperty.value = this.measurements.slice();
@@ -285,13 +298,8 @@ export class ObservatoryModel implements TModel {
     while (to >= 0 && 1 / (frequencies[to] ?? 1) < minPeriod) {
       to--;
     }
-    const index = peakIndex(periodogram, from, to);
-    if (index < 0) {
-      return null;
-    }
-    return FIT_PERIOD_RANGE_DAYS.constrainValue(
-      refinePeakPeriod(this.measurements.map(toPeriodogramPoint), periodogram, index),
-    );
+    const period = highestPeakPeriod(this.measurements.map(toPeriodogramPoint), periodogram, from, to);
+    return period === null ? null : FIT_PERIOD_RANGE_DAYS.constrainValue(period);
   }
 
   /** Sets the model's period to the highest periodogram peak (in a period range, if given). */

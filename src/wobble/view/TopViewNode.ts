@@ -16,7 +16,7 @@ import { TOP_VIEW_NODE_SETTINGS } from "../../StellarWobbleConstants.js";
  * motion is far too small to see on the sky. Only its spectrum gives it away.
  */
 
-import { BooleanProperty, DerivedProperty, Multilink, PatternStringProperty } from "scenerystack/axon";
+import { BooleanProperty, DerivedProperty, Multilink } from "scenerystack/axon";
 import { dotRandom, Vector2 } from "scenerystack/dot";
 import { Shape } from "scenerystack/kite";
 import { Circle, Line, Node, Path, Rectangle, RichText, Text } from "scenerystack/scenery";
@@ -24,9 +24,9 @@ import { ArrowNode, PhetFont } from "scenerystack/scenery-phet";
 import type { OrbitalSystem } from "../../common/model/OrbitalSystem.js";
 import { starRadiusSolar } from "../../common/model/starAppearance.js";
 import { shiftMagnification } from "../../common/model/stellarSpectrum.js";
-import { formatGrouped } from "../../common/view/chartUtils.js";
 import {
   createBarycenterMarker,
+  createStarMotionLabel,
   createVelocityArrows,
   drawnStarOrbitRadius,
   isRadialArrowVisible,
@@ -172,9 +172,6 @@ export class TopViewNode extends Node {
     });
 
     // ── Labels ───────────────────────────────────────────────────────────────────
-    const magnificationStringProperty = new PatternStringProperty(strings.starMotionMagnifiedPatternStringProperty, {
-      factor: new DerivedProperty([magnificationProperty], (magnification) => formatGrouped(magnification)),
-    });
     const notToScale = new Text(common.notToScaleStringProperty, {
       font: FONTS.SMALL,
       fill: StellarWobbleColors.mutedTextColorProperty,
@@ -182,9 +179,7 @@ export class TopViewNode extends Node {
       left: TOP_VIEW_NODE_SETTINGS.NOT_TO_SCALE_LEFT,
       top: TOP_VIEW_NODE_SETTINGS.NOT_TO_SCALE_TOP,
     });
-    const magnificationText = new Text(magnificationStringProperty, {
-      font: FONTS.SMALL,
-      fill: StellarWobbleColors.starOrbitPathColorProperty,
+    const magnificationText = createStarMotionLabel(magnificationProperty, {
       maxWidth: size - TOP_VIEW_NODE_SETTINGS.MAGNIFICATION_TEXT_MAX_WIDTH_OFFSET,
       left: TOP_VIEW_NODE_SETTINGS.MAGNIFICATION_TEXT_LEFT,
       top: TOP_VIEW_NODE_SETTINGS.MAGNIFICATION_TEXT_TOP,

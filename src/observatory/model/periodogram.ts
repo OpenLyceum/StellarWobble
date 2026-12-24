@@ -9,7 +9,9 @@ import { PERIODOGRAM_NUMERICS } from "../../StellarWobbleConstants.js";
  * power is the fraction of the weighted variance that fit removes, 0–1.
  *
  * The frequency grid is uniform, spaced 1 / (oversampling × baseline), so no
- * peak (width ≈ 1 / baseline) falls between two trials. The cos and sin of each
+ * peak (width ≈ 1 / baseline) falls between two trials. A run so long that the
+ * number of trials is capped gets a coarser grid; highestPeakPeriod makes up for
+ * it by refining many peaks. The cos and sin of each
  * measurement's phase are advanced from one frequency to the next by a rotation
  * rather than recomputed, so a few hundred points against tens of thousands of
  * frequencies take milliseconds.
@@ -83,6 +85,17 @@ function prepare(points: readonly PeriodogramPoint[]): Prepared | null {
   return totalSquares > 0 ? { times, weightedResiduals, weights, totalSquares } : null;
 }
 
+/** Time from the first measurement to the last, days. */
+function baselineOf(times: Float64Array): number {
+  let first = Number.POSITIVE_INFINITY;
+  let last = Number.NEGATIVE_INFINITY;
+  for (const time of times) {
+    first = Math.min(first, time);
+    last = Math.max(last, time);
+  }
+  return last - first;
+}
+
 /** Power from the weighted sums at one frequency: the fraction of Σw(y − ȳ)² a sine removes. */
 function powerFromSums(yc: number, ys: number, cc: number, ss: number, cs: number, totalSquares: number): number {
   const det = cc * ss - cs * cs;
@@ -129,13 +142,7 @@ export function lombScargle(points: readonly PeriodogramPoint[], options: Period
     return null;
   }
   const { times, weights, weightedResiduals, totalSquares } = prepared;
-  let first = Number.POSITIVE_INFINITY;
-  let last = Number.NEGATIVE_INFINITY;
-  for (const time of times) {
-    first = Math.min(first, time);
-    last = Math.max(last, time);
-  }
-  const baseline = Math.max(last - first, options.minPeriod);
+  const baseline = Math.max(baselineOf(times), options.minPeriod);
   const minFrequency = 1 / options.maxPeriod;
   const maxFrequency = 1 / options.minPeriod;
   const maxCount = options.maxFrequencies ?? PERIODOGRAM_NUMERICS.MAX_FREQUENCIES;
@@ -187,35 +194,64 @@ export function lombScargle(points: readonly PeriodogramPoint[], options: Period
   return { frequencies, power };
 }
 
-/** Index of the highest power in [from, to] (inclusive), or −1 for an empty range. */
-export function peakIndex(periodogram: Periodogram, from = 0, to = periodogram.power.length - 1): number {
-  let best = -1;
-  let bestPower = Number.NEGATIVE_INFINITY;
-  for (let k = Math.max(0, from); k <= Math.min(to, periodogram.power.length - 1); k++) {
-    const p = periodogram.power[k] ?? 0;
-    if (p > bestPower) {
-      bestPower = p;
-      best = k;
+/**
+ * Grid indices of the `count` highest local maxima of the power in [from, to]
+ * (inclusive), highest first. The ends of the range count as maxima when the
+ * power falls away from them.
+ */
+export function highestPeakIndices(
+  periodogram: Periodogram,
+  count: number,
+  from = 0,
+  to = periodogram.power.length - 1,
+): number[] {
+  const { power } = periodogram;
+  const first = Math.max(0, from);
+  const last = Math.min(to, power.length - 1);
+  const peaks: number[] = [];
+  for (let k = first; k <= last; k++) {
+    const p = power[k] ?? 0;
+    const before = k > first ? (power[k - 1] ?? 0) : Number.NEGATIVE_INFINITY;
+    const after = k < last ? (power[k + 1] ?? 0) : Number.NEGATIVE_INFINITY;
+    if (p > before && p >= after) {
+      peaks.push(k);
     }
   }
-  return best;
+  return peaks.sort((a, b) => (power[b] ?? 0) - (power[a] ?? 0)).slice(0, count);
 }
 
+/** A peak located on the exact power, off the grid. */
+type RefinedPeak = { readonly frequency: number; readonly power: number };
+
 /**
- * The period, days, of the peak at grid index `index`, refined between its
- * neighbours by golden-section search on the exact power (the grid alone is
- * good to a fifth of a peak width, which is not enough to fold a long run).
+ * The peak near grid index `index`, refined between its neighbours: a scan at
+ * the ideal spacing (finer than the grid when the grid was capped), then a
+ * golden-section search on the exact power (the grid alone is good to a fifth
+ * of a peak width, which is not enough to fold a long run).
  */
-export function refinePeakPeriod(points: readonly PeriodogramPoint[], periodogram: Periodogram, index: number): number {
-  const frequencies = periodogram.frequencies;
+function refinePeak(prepared: Prepared, periodogram: Periodogram, index: number): RefinedPeak {
+  const { frequencies } = periodogram;
   const centre = frequencies[index] ?? 0;
-  const prepared = prepare(points);
-  if (!prepared || frequencies.length < 2) {
-    return 1 / centre;
-  }
   const step = (frequencies[1] ?? 0) - (frequencies[0] ?? 0);
-  let low = Math.max(frequencies[0] ?? centre, centre - step);
-  let high = Math.min(frequencies[frequencies.length - 1] ?? centre, centre + step);
+  const lowest = Math.max(frequencies[0] ?? centre, centre - step);
+  const highest = Math.min(frequencies[frequencies.length - 1] ?? centre, centre + step);
+
+  let best: RefinedPeak = { frequency: centre, power: powerAt(prepared, centre) };
+  const consider = (frequency: number): void => {
+    const power = powerAt(prepared, frequency);
+    if (power > best.power) {
+      best = { frequency, power };
+    }
+  };
+  const idealStep = 1 / (PERIODOGRAM_NUMERICS.OVERSAMPLING * baselineOf(prepared.times));
+  const scanCount = Math.max(1, Math.ceil((highest - lowest) / idealStep));
+  const scanStep = (highest - lowest) / scanCount;
+  for (let i = 0; i <= scanCount; i++) {
+    consider(lowest + i * scanStep);
+  }
+
+  let low = Math.max(lowest, best.frequency - scanStep);
+  let high = Math.min(highest, best.frequency + scanStep);
   const ratio = (Math.sqrt(5) - 1) / 2;
   let x1 = high - ratio * (high - low);
   let x2 = low + ratio * (high - low);
@@ -236,6 +272,32 @@ export function refinePeakPeriod(points: readonly PeriodogramPoint[], periodogra
       p1 = powerAt(prepared, x1);
     }
   }
-  const best = (low + high) / 2;
-  return powerAt(prepared, best) >= (periodogram.power[index] ?? 0) ? 1 / best : 1 / centre;
+  consider((low + high) / 2);
+  return best;
+}
+
+/**
+ * The period, days, of the highest peak whose grid index lies in [from, to]
+ * (inclusive), or null for an empty range. A long run's grid is coarser than its
+ * peaks, so the tallest trial need not belong to the tallest peak: the best
+ * PEAK_CANDIDATES peaks are all refined, and the highest refined one wins.
+ */
+export function highestPeakPeriod(
+  points: readonly PeriodogramPoint[],
+  periodogram: Periodogram,
+  from?: number,
+  to?: number,
+): number | null {
+  const prepared = prepare(points);
+  if (!prepared) {
+    return null;
+  }
+  let best: RefinedPeak | null = null;
+  for (const index of highestPeakIndices(periodogram, PERIODOGRAM_NUMERICS.PEAK_CANDIDATES, from, to)) {
+    const peak = refinePeak(prepared, periodogram, index);
+    if (!best || peak.power > best.power) {
+      best = peak;
+    }
+  }
+  return best ? 1 / best.frequency : null;
 }

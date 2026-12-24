@@ -12,7 +12,7 @@ import {
   signalMinimumMass,
   signalVelocity,
 } from "../src/observatory/model/PlanetSignal.js";
-import { FIT_PERIOD_STEP_DECADES } from "../src/StellarWobbleConstants.js";
+import { FIT_PERIOD_STEP_DECADES, MAX_MEASUREMENTS } from "../src/StellarWobbleConstants.js";
 
 describe("PlanetSignal", () => {
   it("gives 51 Peg b its published minimum mass (≈ 0.47 M_J)", () => {
@@ -67,7 +67,74 @@ describe("PlanetSignal", () => {
   });
 });
 
+/** Fraction of the measurements' scatter that a sine of this period explains (unweighted). */
+function explainedFraction(model: ObservatoryModel, period: number): number {
+  const mean = model.measurements.reduce((sum, m) => sum + m.velocity, 0) / model.measurements.length;
+  let [yc, ys, cc, ss, cs, total] = [0, 0, 0, 0, 0, 0];
+  for (const { time, velocity } of model.measurements) {
+    const c = Math.cos((2 * Math.PI * time) / period);
+    const s = Math.sin((2 * Math.PI * time) / period);
+    const y = velocity - mean;
+    yc += y * c;
+    ys += y * s;
+    cc += c * c;
+    ss += s * s;
+    cs += c * s;
+    total += y * y;
+  }
+  return (yc * yc * ss - 2 * yc * ys * cs + ys * ys * cc) / ((cc * ss - cs * cs) * total);
+}
+
 describe("ObservatoryModel", () => {
+  it("stops observing at the measurement limit and keeps every night", () => {
+    const model = new ObservatoryModel();
+    model.observe(MAX_MEASUREMENTS - 5);
+    expect(model.isFullProperty.value).toBe(false);
+    const first = model.measurements[0];
+    model.observe(10);
+    expect(model.isFullProperty.value).toBe(true);
+    expect(model.measurementCountProperty.value).toBe(MAX_MEASUREMENTS);
+    expect(model.measurements[0]).toBe(first);
+
+    const last = model.measurements.at(-1);
+    const span = model.measurementSpanProperty.value;
+    model.observe(100);
+    expect(model.measurements.length).toBe(MAX_MEASUREMENTS);
+    expect(model.measurements.at(-1)).toBe(last);
+    expect(model.measurementSpanProperty.value).toBe(span);
+
+    model.clearData();
+    expect(model.isFullProperty.value).toBe(false);
+    expect(model.measurementSpanProperty.value).toBe(0);
+    model.observe(1);
+    expect(model.measurementCountProperty.value).toBe(1);
+  });
+
+  it("reports the time from the first measurement to the last", () => {
+    const model = new ObservatoryModel();
+    expect(model.measurementSpanProperty.value).toBe(0);
+    model.observe(1);
+    expect(model.measurementSpanProperty.value).toBe(0);
+    model.observe(20);
+    const first = model.measurements[0]?.time ?? 0;
+    const last = model.measurements.at(-1)?.time ?? 0;
+    expect(model.measurementSpanProperty.value).toBeCloseTo(last - first, 9);
+  });
+
+  it.each([50, 100, 200])("finds the highest peak of a run with %i days between nights", (cadence) => {
+    // These runs are longer than the capped frequency grid resolves.
+    for (let seed = 1; seed <= 20; seed++) {
+      dotRandom.setSeed(seed);
+      const model = new ObservatoryModel();
+      model.targetProperty.value = ObservatoryTarget.HD_189733;
+      model.cadenceProperty.value = cadence;
+      model.observe(MAX_MEASUREMENTS);
+      const found = explainedFraction(model, model.peakPeriod() ?? 1);
+      // An alias may win, but only by explaining at least as much as the true period.
+      expect(explainedFraction(model, model.signalProperty.value.period) - found).toBeLessThan(0.02);
+    }
+  });
+
   it("adds one measurement per night with the chosen error bar", () => {
     const model = new ObservatoryModel();
     model.precisionProperty.value = 10;
@@ -175,7 +242,29 @@ describe("ObservatoryModel", () => {
     const model = new ObservatoryModel();
     model.targetProperty.value = ObservatoryTarget.SUN_JUPITER;
     model.observe(3);
+    model.precisionProperty.value = 10;
+    model.cadenceProperty.value = 20;
+    model.fitPeriodProperty.value = 100;
+    model.fitAmplitudeProperty.value = 100;
+    model.fitPhaseProperty.value = 0.5;
+    model.foldProperty.value = true;
+    model.showModelProperty.value = false;
+    model.jitterProperty.value = true;
+    model.showPeriodogramProperty.value = true;
     model.reset();
+    for (const property of [
+      model.precisionProperty,
+      model.cadenceProperty,
+      model.fitPeriodProperty,
+      model.fitAmplitudeProperty,
+      model.fitPhaseProperty,
+      model.foldProperty,
+      model.showModelProperty,
+      model.jitterProperty,
+      model.showPeriodogramProperty,
+    ]) {
+      expect(property.value).toBe(property.initialValue);
+    }
     expect(model.targetProperty.value).toBe(ObservatoryTarget.MYSTERY);
     expect(model.measurements.length).toBe(0);
   });

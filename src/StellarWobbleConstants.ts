@@ -89,9 +89,11 @@ export const WOBBLE_SPEED_RANGE_MS = new Range(-100, 100);
 /**
  * Display speed of the star as a fraction of the drawn wave speed when the
  * slider is at its maximum. The wave picture is not to scale: it exaggerates
- * v/c so the bunching of the waves is visible.
+ * v/c so the bunching of the waves is visible. It must stay below 1/√2: with
+ * both sliders at maximum the drawn speed is √2 times this, and a star that
+ * outran its own light would trail a shock cone.
  */
-const MAX_DISPLAY_BETA = 0.75;
+const MAX_DISPLAY_BETA = 0.6;
 
 /** Wave picture: drawn wave speed (px/s) and emission period (s). */
 export const WAVE_DISPLAY_SPEED = 90;
@@ -124,12 +126,19 @@ export const FIT_PERIOD_RANGE_DAYS = new Range(1, 5000);
 export const FIT_AMPLITUDE_RANGE_MS = new Range(0.05, 300);
 
 /**
- * Arrow-button steps of the fit sliders, in decades. The period step is 0.012 %,
+ * Fine steps of the fit sliders (single-arrow buttons, Shift + arrow key), in decades. The period step is 0.012 %,
  * so one click shifts a fit by under 1 % of an orbit even across the 300 nights
  * the chart keeps (a coarser step left the best fit between two clicks).
  */
 export const FIT_PERIOD_STEP_DECADES = 0.00005;
 export const FIT_AMPLITUDE_STEP_DECADES = 0.002;
+
+/**
+ * Coarse steps of both fit sliders, in decades: the arrow keys and double-arrow
+ * buttons move 2.3 %, Page Up/Down 26 %. Both are multiples of the fine steps.
+ */
+export const FIT_COARSE_STEP_DECADES = 0.01;
+export const FIT_PAGE_STEP_DECADES = 0.1;
 
 /**
  * Extra scatter from the star itself (convection, spots and oscillations on its
@@ -146,7 +155,7 @@ export const PERIODOGRAM_MIN_MEASUREMENTS = 5;
 /** Days between observations, range for the cadence slider. */
 export const CADENCE_RANGE_DAYS = new Range(1, 200);
 
-/** Most measurements kept on the chart (older ones are dropped). */
+/** Most measurements of one data set: observing stops here until the data are cleared. */
 export const MAX_MEASUREMENTS = 300;
 
 // ── Layout / chrome (screen pixels) ───────────────────────────────────────────
@@ -317,6 +326,10 @@ export const CONTROLS_SETTINGS = {
   DIALOG_TITLE_FONT_SIZE: 20,
   CREATE_NUMBER_CONTROL_MAX_WIDTH: 130,
   CREATE_CHECKBOX_MAX_WIDTH: 180,
+  /** Horizontal gap between the arrow buttons of a coarse/fine control. */
+  COARSE_BUTTON_SPACING: 3,
+  /** Overlap of the two arrowheads on a coarse button. */
+  COARSE_ARROW_SPACING: -7,
   /** Create explanation button scale (dimensionless). */
   CREATE_EXPLANATION_BUTTON_SCALE: 0.6,
   CREATE_EXPLANATION_BUTTON_SPACING: 14,
@@ -467,7 +480,7 @@ export const OBSERVATORY_SCREEN_VIEW_SETTINGS = {
   TOP_OFFSET: 22, // px
   TARGET_ITEMS_MAX_WIDTH_OFFSET: 60, // px
   OBSERVING_PANEL_MIN_WIDTH_OFFSET: 24, // px
-  FIT_SECTION_SPACING: 18, // px
+  FIT_SECTION_SPACING: 10, // px
   RESULT_SECTION_SPACING: 8, // px
   RESULT_PANEL_MIN_WIDTH_OFFSET: 24, // px
 
@@ -528,6 +541,8 @@ export const VIEWING_ANGLE_MODEL_SETTINGS = {
   INITIAL_INCLINATION: 60,
   /** Initial Earth direction, degrees (toward model −y, as on the Wobble screen). */
   INITIAL_EARTH_AZIMUTH: 270,
+  /** Below this inclination (degrees) the orbit counts as nearly face-on; exactly 0 is face-on. */
+  NEARLY_FACE_ON_INCLINATION: 3,
 } as const;
 
 /** Shared orbit schematic helpers (common/view/orbitSchematic.ts). Lengths are in px. */
@@ -573,6 +588,8 @@ export const ORBIT_3D_VIEW_NODE_SETTINGS = {
   TITLE_TOP: 6,
   NOT_TO_SCALE_LEFT: 8,
   NOT_TO_SCALE_TOP: 26,
+  /** Gap between the star-motion label and the bottom of the view (clear of the Earth arrow at low tilts). */
+  MAGNIFICATION_BOTTOM_MARGIN: 8,
   /** Plane fill opacity (dimensionless). */
   PLANE_FILL_OPACITY: 0.12,
   BARYCENTER_X: -5,
@@ -625,6 +642,7 @@ export const SKY_VIEW_NODE_SETTINGS = {
   ORBIT_SAMPLES: 72,
   TITLE_LEFT: 6,
   TITLE_TOP: 4,
+  MAGNIFICATION_TOP: 18,
   PLANET_RADIUS: 4,
   /** Planet opacity (dimensionless). */
   PLANET_OPACITY: 0.6,
@@ -652,8 +670,6 @@ export const VIEWING_ANGLE_SCREEN_VIEW_SETTINGS = {
   CHART_WIDTH: 270,
   CHART_HEIGHT: 200,
   READOUT_WIDTH: 300,
-  /** Below this inclination (degrees) the face-on warning is shown. */
-  FACE_ON_WARNING_INCLINATION: 3,
   EXPLANATION_ROW_SPACING: 8,
   READOUT_PANEL_SPACING: 6,
   TICK_LABEL_MAX_WIDTH: 60,
@@ -788,6 +804,8 @@ export const PERIODOGRAM_NUMERICS = {
   OVERSAMPLING: 5,
   /** Golden-section iterations refining a periodogram peak (count). */
   PEAK_ITERATIONS: 40,
+  /** Highest grid peaks refined before the tallest is chosen (count). */
+  PEAK_CANDIDATES: 20,
 } as const;
 
 /** Numerical settings; units are specified per value. */

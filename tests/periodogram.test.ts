@@ -5,10 +5,11 @@
 import { dotRandom } from "scenerystack/dot";
 import { describe, expect, it } from "vitest";
 import {
+  highestPeakIndices,
+  highestPeakPeriod,
   lombScargle,
+  type Periodogram,
   type PeriodogramPoint,
-  peakIndex,
-  refinePeakPeriod,
 } from "../src/observatory/model/periodogram.js";
 
 /** Noisy samples of K sin(2π t / P) at uneven times. */
@@ -22,6 +23,9 @@ function sineData(period: number, amplitude: number, sigma: number, count: numbe
     };
   });
 }
+
+/** Grid index of the highest power. */
+const peakIndex = (periodogram: Periodogram): number => highestPeakIndices(periodogram, 1)[0] ?? -1;
 
 const OPTIONS = { minPeriod: 1, maxPeriod: 5000 };
 
@@ -74,9 +78,20 @@ describe("lombScargle", () => {
     if (!periodogram) {
       throw new Error("expected a periodogram");
     }
-    const period = refinePeakPeriod(points, periodogram, peakIndex(periodogram));
+    const period = highestPeakPeriod(points, periodogram) ?? 0;
     // 200 points over ~260 days: the period is known to ~P²/(T·K/σ·√N) ≈ 10⁻⁴ day.
     expect(Math.abs(period - 4.2308)).toBeLessThan(0.001);
+  });
+
+  it("ranks the local maxima of a range, highest first", () => {
+    const periodogram = {
+      frequencies: Float64Array.of(1, 2, 3, 4, 5, 6, 7),
+      power: Float64Array.of(0.1, 0.5, 0.2, 0.3, 0.9, 0.4, 0.8),
+    };
+    expect(highestPeakIndices(periodogram, 10)).toEqual([4, 6, 1]);
+    expect(highestPeakIndices(periodogram, 2)).toEqual([4, 6]);
+    expect(highestPeakIndices(periodogram, 10, 0, 3)).toEqual([1, 3]);
+    expect(highestPeakIndices(periodogram, 10, 5, 4)).toEqual([]);
   });
 
   it("finds a weak signal buried in noise when there are enough points", () => {

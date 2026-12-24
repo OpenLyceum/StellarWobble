@@ -94,6 +94,7 @@
     "trueMassPattern": "True planet mass: {{value}}",
     "minimumMassPattern": "Mass we infer (minimum): {{value}}",
     "faceOnWarning": "Face-on: the star moves only across the sky, never toward or away from us. No Doppler shift: the planet goes undetected!",
+    "nearlyFaceOnWarning": "Nearly face-on: almost all of the star's motion is across the sky. The signal is much weaker than edge-on, and the mass we infer is far below the true mass.",
     "equation": "K = v<sub>★</sub> sin i       M<sub>p</sub> sin i ≤ M<sub>p</sub>",
     "explanationTitle": "Where we stand matters",
     "explanation1": "The Doppler effect only measures the part of the star's motion along our line of sight. How much of the wobble we see depends on how the orbit is tilted toward Earth.",
@@ -124,6 +125,7 @@
     "observeTen": "Observe 10 nights",
     "clearData": "Clear data",
     "measurementsPattern": "Measurements: {{count}} over {{span}} days",
+    "measurementsMaximumPattern": "Measurements: {{count}} over {{span}} days (maximum)",
     "fitTitle": "Your model",
     "fitPeriod": "Period",
     "fitAmplitude": "Amplitude",
@@ -155,10 +157,14 @@
     "usePeak": "Use highest peak",
     "periodogramHint": "Click a peak to use its period.",
     "transitsNote": "This planet also transits its star: find its dips in Transit Hunter.",
-    "explanation5": "The periodogram tries every period from 1 to 5000 days and shows how much of the scatter a sine of that period explains. The highest peak is usually the planet. Observing once a night also makes false peaks, called aliases, near 1 day and at P/(1 ± P) days: fold the data to check.",
+    "explanation5": "The periodogram tries every period from 1 to 5000 days and shows how much of the scatter a sine of that period explains. The highest peak is usually the planet. Observing once a night also makes false peaks, called aliases, near 1 day, at P/(P − 1) days: fold the data to check.",
     "explanation6": "Stellar jitter: the star's own surface (convection, spots, oscillations) also moves by a meter or two per second. That motion is not in the error bars, so with jitter on even the right model scatters by more than 1 × the error bars."
   },
   "a11y": {
+    "units": {
+      "solarMasses": "solar masses",
+      "jupiterMasses": "Jupiter masses"
+    },
     "doppler": {
       "screenSummary": {
         "playArea": "The play area shows a star sending out light waves toward Earth at the bottom, with arrows for the star's velocity. Below it, the star's spectrum is compared with a laboratory spectrum, and two dark lines, hydrogen-beta and hydrogen-alpha, are magnified to show their shift.",
@@ -197,7 +203,7 @@
     "viewingAngle": {
       "screenSummary": {
         "playArea": "The play area shows the orbit in 3D with an arrow toward Earth, the orbit as seen from Earth, and a chart of the star's radial velocity over one orbit, compared with what an edge-on observer would see.",
-        "controlArea": "The control area has sliders for the orbit's tilt and Earth's direction, a reset-view button, time controls, an explanation button, and a Reset All button.",
+        "controlArea": "The control area has sliders for the orbit's tilt, Earth's direction and planet mass, a reset-view button, time controls, an explanation button, and a Reset All button.",
         "interactionHint": "Tilt the orbit from edge-on to face-on and watch the radial-velocity signal shrink to nothing."
       },
       "currentDetailsPattern": "The orbit is tilted {{inclination}} degrees. We measure {{measured}} meters per second out of {{edgeOn}} edge-on, so we infer a minimum mass of {{minimum}} Jupiter masses for a planet of {{trueMass}}.",
@@ -236,6 +242,7 @@
       },
       "responses": {
         "observedPattern": "{{count}} radial-velocity measurements collected.",
+        "observedMaximumPattern": "{{count}} radial-velocity measurements collected, the maximum. Clear the data to observe again.",
         "dataCleared": "Measurements cleared.",
         "answerRevealedPattern": "Answer revealed: period {{period}} days, amplitude {{amplitude}} meters per second."
       }

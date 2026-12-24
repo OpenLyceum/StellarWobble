@@ -87,6 +87,11 @@ export class StringManager {
     return stringProperties.units;
   }
 
+  /** Units in words, for screen readers (the visible symbols use rich-text subscripts). */
+  public getSpokenUnitStrings() {
+    return stringProperties.a11y.units;
+  }
+
   /** Labels shared by several screens (spectra, charts, orbit parameters). */
   public getCommonStrings() {
     return stringProperties.common;
@@ -128,7 +133,7 @@ export class StringManager {
     return stringProperties.a11y.observatory;
   }
 
-  /** Accessibility strings for every screen, one group per screen key. */
+  /** Accessibility strings for every screen (one group per screen key) and the spoken units. */
   public getA11yStrings() {
     return stringProperties.a11y;
   }

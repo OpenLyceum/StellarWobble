@@ -36,6 +36,14 @@ const MAX_ARROW_LENGTH: number = WAVE_VIEW_NODE_SETTINGS.MAX_ARROW_LENGTH;
 const BACKGROUND_STAR_COUNT: number = WAVE_VIEW_NODE_SETTINGS.BACKGROUND_STAR_COUNT;
 const STAR_RADIUS: number = WAVE_VIEW_NODE_SETTINGS.STAR_RADIUS;
 
+/**
+ * Drawn velocity of the star, px/s (screen y points down, toward Earth), for a
+ * velocity given as (sideways, radial) fractions of the slider maxima.
+ */
+export function starDisplayVelocity(fraction: Vector2): Vector2 {
+  return new Vector2(fraction.x, -fraction.y).timesScalar(MAX_STAR_DISPLAY_SPEED);
+}
+
 type Wavefront = { center: Vector2; age: number };
 
 export class WaveViewNode extends Node {
@@ -185,8 +193,7 @@ export class WaveViewNode extends Node {
 
   /** Advances the animation by dt seconds (also used by the step button while paused). */
   public advance(dt: number): void {
-    const fraction = this.model.velocityFractionProperty.value;
-    const velocity = new Vector2(fraction.x, -fraction.y).timesScalar(MAX_STAR_DISPLAY_SPEED);
+    const velocity = starDisplayVelocity(this.model.velocityFractionProperty.value);
     this.starWorldPosition = this.starWorldPosition.plus(velocity.timesScalar(dt));
 
     for (const wavefront of this.wavefronts) {

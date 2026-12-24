@@ -94,6 +94,7 @@
     "trueMassPattern": "Vraie masse de la planète : {{value}}",
     "minimumMassPattern": "Masse déduite (minimale) : {{value}}",
     "faceOnWarning": "De face : l'étoile se déplace seulement sur le ciel, jamais vers nous ni en s'éloignant. Aucun décalage Doppler : la planète passe inaperçue !",
+    "nearlyFaceOnWarning": "Presque de face : l'étoile se déplace presque uniquement sur le ciel. Le signal est bien plus faible que par la tranche, et la masse déduite est très inférieure à la vraie masse.",
     "equation": "K = v<sub>★</sub> sin i       M<sub>p</sub> sin i ≤ M<sub>p</sub>",
     "explanationTitle": "Notre point de vue compte",
     "explanation1": "L'effet Doppler ne mesure que la partie du mouvement de l'étoile le long de notre ligne de visée. La part de l'oscillation que l'on voit dépend de l'inclinaison de l'orbite par rapport à la Terre.",
@@ -124,6 +125,7 @@
     "observeTen": "Observer 10 nuits",
     "clearData": "Effacer les données",
     "measurementsPattern": "Mesures : {{count}} sur {{span}} jours",
+    "measurementsMaximumPattern": "Mesures : {{count}} sur {{span}} jours (maximum)",
     "fitTitle": "Votre modèle",
     "fitPeriod": "Période",
     "fitAmplitude": "Amplitude",
@@ -155,10 +157,14 @@
     "usePeak": "Prendre le plus haut pic",
     "periodogramHint": "Cliquez sur un pic pour prendre sa période.",
     "transitsNote": "Cette planète transite aussi devant son étoile : cherchez ses creux dans Chasseur de transits.",
-    "explanation5": "Le périodogramme essaie toutes les périodes de 1 à 5000 jours et montre quelle part de l'écart une sinusoïde de cette période explique. Le plus haut pic est en général la planète. Observer une fois par nuit crée aussi de faux pics, appelés alias, près de 1 jour et à P/(1 ± P) jours : repliez les données pour vérifier.",
+    "explanation5": "Le périodogramme essaie toutes les périodes de 1 à 5000 jours et montre quelle part de l'écart une sinusoïde de cette période explique. Le plus haut pic est en général la planète. Observer une fois par nuit crée aussi de faux pics, appelés alias, près de 1 jour, à P/(P − 1) jours : repliez les données pour vérifier.",
     "explanation6": "Agitation stellaire : la surface de l'étoile elle-même (convection, taches, oscillations) bouge aussi d'un ou deux mètres par seconde. Ce mouvement n'est pas dans les barres d'erreur, donc avec l'agitation même le bon modèle s'écarte de plus de 1 × les barres d'erreur."
   },
   "a11y": {
+    "units": {
+      "solarMasses": "masses solaires",
+      "jupiterMasses": "masses de Jupiter"
+    },
     "doppler": {
       "screenSummary": {
         "playArea": "La zone de jeu montre une étoile qui envoie des ondes lumineuses vers la Terre, en bas, avec des flèches pour la vitesse de l'étoile. En dessous, le spectre de l'étoile est comparé à un spectre de laboratoire, et deux raies sombres, hydrogène bêta et hydrogène alpha, sont agrandies pour montrer leur décalage.",
@@ -197,7 +203,7 @@
     "viewingAngle": {
       "screenSummary": {
         "playArea": "La zone de jeu montre l'orbite en 3D avec une flèche vers la Terre, l'orbite vue depuis la Terre, et un graphique de la vitesse radiale de l'étoile sur une orbite, comparée à ce que verrait un observateur placé dans le plan de l'orbite.",
-        "controlArea": "La zone de contrôle contient des curseurs pour l'inclinaison de l'orbite et la direction de la Terre, un bouton pour réinitialiser la vue, les commandes du temps, un bouton d'explication et un bouton Tout réinitialiser.",
+        "controlArea": "La zone de contrôle contient des curseurs pour l'inclinaison de l'orbite, la direction de la Terre et la masse de la planète, un bouton pour réinitialiser la vue, les commandes du temps, un bouton d'explication et un bouton Tout réinitialiser.",
         "interactionHint": "Inclinez l'orbite de la tranche jusqu'à la vue de face et regardez le signal de vitesse radiale disparaître."
       },
       "currentDetailsPattern": "L'orbite est inclinée de {{inclination}} degrés. On mesure {{measured}} mètres par seconde sur {{edgeOn}} par la tranche ; on en déduit une masse minimale de {{minimum}} masse de Jupiter pour une planète de {{trueMass}}.",
@@ -236,6 +242,7 @@
       },
       "responses": {
         "observedPattern": "{{count}} mesures de vitesse radiale recueillies.",
+        "observedMaximumPattern": "{{count}} mesures de vitesse radiale, le maximum. Effacez les données pour observer à nouveau.",
         "dataCleared": "Mesures effacées.",
         "answerRevealedPattern": "Réponse révélée : période {{period}} jours, amplitude {{amplitude}} mètres par seconde."
       }

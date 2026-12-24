@@ -51,8 +51,9 @@ keeps the expected maximum within 70 % of the half-window, and it always prints 
   scale) or ±100 m/s (×2000).
 - **Wobble screen:** the expected maximum is the current K.
 
-**Wave picture.** The picture is explicitly not to scale. The star's drawn speed is v/v<sub>max</sub> × 0.75 of the
-drawn wave speed. The camera follows the star, so each wavefront is a circle centred where the star
+**Wave picture.** The picture is explicitly not to scale. The star's drawn speed is v/v<sub>max</sub> × 0.6 of the
+drawn wave speed, so with both sliders at maximum it is 0.6 √2 ≈ 0.85 of it and the star never outruns
+its own light. The camera follows the star, so each wavefront is a circle centred where the star
 was when it was emitted.
 
 ## Two-body orbits (Wobble, Viewing Angle)
@@ -77,7 +78,9 @@ The star's velocity is v★(sin θ, −cos θ, 0). Its radial velocity is
   v<sub>r</sub> = −v★·ê = K sin(λ − θ),  K = v★ sin i = (2πG/P)<sup>1/3</sup> M<sub>p</sub> sin i / (M★ + M<sub>p</sub>)<sup>2/3</sup>
 
 The Wobble screen fixes i = 90° and λ = 270°, so Earth lies toward the bottom of the top view.
-Changing λ shifts the curve's phase but not its size.
+Changing λ shifts the curve's phase but not its size. Only i = 0° gives no signal at all: at i = 2° a
+13 M<sub>J</sub> planet at 1 AU still gives K = 12.8 m/s and an inferred mass of 0.45 M<sub>J</sub>, so
+the Viewing Angle screen warns separately about face-on (0°) and nearly face-on (below 3°) orbits.
 
 **Minimum mass.** An observer measures P and K and knows M★ from the star's spectrum. They solve
 m = K (P/2πG)<sup>1/3</sup> (M★ + m)<sup>2/3</sup> for m = M<sub>p</sub> sin i by fixed-point
@@ -93,7 +96,7 @@ Sanity checks (in `tests/orbitPhysics.test.ts`):
 
 - The star's colour comes from T = 5772 K × (M/M☉)<sup>0.6</sup>, from L ∝ M⁴ and R ∝ M<sup>0.8</sup>.
 - The drawn planet-orbit radius is logarithmic in a.
-- The star's own orbit is magnified by a labelled 1-2-5 factor.
+- The star's own orbit is magnified by a 1-2-5 factor, printed on every view that draws it.
 
 **Time.** The clock runs in orbits: one orbit takes 8 s of wall-clock time at normal speed, whatever
 the period. The chart converts orbits to days with P.
@@ -125,6 +128,7 @@ Observing rules:
 
 - **Nights:** consecutive nights are `cadence` days apart. Each night has a 20 % chance of cloud,
   which costs a further day, and the time of night is jittered by up to ±0.2 day.
+- **Limit:** a data set holds at most 300 measurements. Observing then stops until the data are cleared.
 - **Noise:** each measurement adds Gaussian noise of the chosen precision (1, 3 or 10 m/s), and that
   precision is its error bar.
 - **Stellar jitter (optional):** a further 2 m/s of Gaussian scatter from the star's own surface
@@ -133,14 +137,18 @@ Observing rules:
 - **Fit:** the user's model has the same functional form. The scatter readout is the RMS residual of
   the data about it, in m/s and in error bars, √(mean (residual/σ)²): a good fit without jitter gives
   about 1. Both fit sliders are logarithmic. The period's arrow step is 0.00005 decade (0.012 %), so
-  one click moves a fit at P = 4.23 d by under 1 % of an orbit across the 300 nights the chart keeps;
+  one click moves a fit at P = 4.23 d by under 1 % of an orbit across a full data set of 300 nights;
   the amplitude runs from 0.05 to 300 m/s in 0.46 % steps, fine enough for Proxima's 1.2 m/s.
+  Both also have coarse steps: 0.01 decade (2.3 %) with the arrow keys and double-arrow buttons, and
+  0.1 decade (26 %) with Page Up/Down.
 - **Periodogram:** the Lomb–Scargle periodogram (weighted least-squares sine fit at each trial
   frequency, power = fraction of the weighted variance explained, 0–1) over periods of 1–5000 days.
   The frequency grid is uniform with spacing 1/(5 × baseline), capped at 40 000 trials. "Use highest
-  peak" (or a click near a peak) refines the peak by golden-section search on the exact power and
-  sets the model's period. Nightly sampling makes aliases at 1/P ± 1 cycles per day, i.e. periods
-  P/(1 ± P).
+  peak" (or a click near a peak) refines the 20 highest grid peaks by golden-section search on the
+  exact power and sets the model's period to the highest of them, because on runs beyond about 8000
+  days the capped grid can step over the top of a narrow peak. Nightly sampling makes aliases at 1/P ± 1 cycles per day, i.e. periods
+  P/(P ± 1). For P > 1 day the plus sign falls below the 1-day end of the chart, so the alias to look
+  for is at P/(P − 1), near 1 day (1.31 days for 51 Pegasi).
 - **Fold:** folding plots each point at frac(t / P<sub>fit</sub>).
 
 ## Simplifications and assumptions

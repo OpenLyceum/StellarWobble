@@ -77,6 +77,7 @@ export class WobbleScreenView extends ScreenView {
     const strings = stringManager.getWobbleStrings();
     const common = stringManager.getCommonStrings();
     const units = stringManager.getUnitStrings();
+    const spokenUnits = stringManager.getSpokenUnitStrings();
     const a11y = stringManager.getWobbleA11yStrings();
     const system = model.system;
     const bounds = this.layoutBounds;
@@ -158,6 +159,7 @@ export class WobbleScreenView extends ScreenView {
       PLANET_MASS_RANGE,
       {
         unitsProperty: units.jupiterMassesStringProperty,
+        accessibleUnitsProperty: spokenUnits.jupiterMassesStringProperty,
         logarithmic: true,
         accessibleName: a11y.controls.planetMassStringProperty,
       },
@@ -178,6 +180,7 @@ export class WobbleScreenView extends ScreenView {
       STAR_MASS_RANGE,
       {
         unitsProperty: units.solarMassesStringProperty,
+        accessibleUnitsProperty: spokenUnits.solarMassesStringProperty,
         significantFigures: WOBBLE_SCREEN_VIEW_SETTINGS.STAR_MASS_CONTROL_SIGNIFICANT_FIGURES,
         delta: WOBBLE_SCREEN_VIEW_SETTINGS.STAR_MASS_CONTROL_DELTA,
         accessibleName: a11y.controls.starMassStringProperty,
