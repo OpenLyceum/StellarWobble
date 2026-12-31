@@ -198,6 +198,7 @@ export function lombScargle(points: readonly PeriodogramPoint[], options: Period
  * Grid indices of the `count` highest local maxima of the power in [from, to]
  * (inclusive), highest first. The ends of the range count as maxima when the
  * power falls away from them.
+ * @internal Exported for unit tests; not part of the application API.
  */
 export function highestPeakIndices(
   periodogram: Periodogram,

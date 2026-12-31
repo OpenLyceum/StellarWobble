@@ -39,6 +39,7 @@ const STAR_RADIUS: number = WAVE_VIEW_NODE_SETTINGS.STAR_RADIUS;
 /**
  * Drawn velocity of the star, px/s (screen y points down, toward Earth), for a
  * velocity given as (sideways, radial) fractions of the slider maxima.
+ * @internal Exported for unit tests; not part of the application API.
  */
 export function starDisplayVelocity(fraction: Vector2): Vector2 {
   return new Vector2(fraction.x, -fraction.y).timesScalar(MAX_STAR_DISPLAY_SPEED);
